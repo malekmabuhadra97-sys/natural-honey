@@ -135,7 +135,7 @@ header p{margin:0;font-size:13px;opacity:.8}
 </div>
 </main>
 
-<script src="config.js"></script>
+<script src="config.js?v=2"></script>
 <script src="https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script>
@@ -149,7 +149,7 @@ if(!S.bid)S.bid=newId();
 if(!S.day)S.day=null;
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){};queueSync()};
 /* sync to Google Sheet */
-const API=window.MDM_API||'';
+const API=window.MDM_API||'https://script.google.com/macros/s/AKfycbwVUu8VhjrUBwt8vyxc9r_Q3pfMMOFycj2xZDrNS9imC4gSpZ2Xsl8WdqTudvVTajjk0w/exec';
 let PIN='';try{PIN=localStorage.getItem('mdm-pin')||''}catch(e){}
 let syncing=false,dirty=false,syncT;
 async function api(params){const r=await fetch(API+'?'+new URLSearchParams(params));return r.json()}
