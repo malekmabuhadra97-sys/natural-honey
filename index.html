@@ -16,7 +16,7 @@ button,input{font:inherit}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
 .btn{min-height:48px;border:0;border-radius:12px;padding:10px 16px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px}
 .btn:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-offset:2px}
-input[type=text],input[type=number]{width:100%;min-height:48px;border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--bg);color:var(--ink);font-size:16px}
+input[type=text],input[type=number],input[type=password]{width:100%;min-height:48px;border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--bg);color:var(--ink);font-size:16px}
 label{font-weight:700;display:block;margin-bottom:6px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
@@ -26,11 +26,10 @@ label{font-weight:700;display:block;margin-bottom:6px}
 <style>
 header{background:var(--navy);color:#fff;border-bottom:5px solid var(--red)}
 header .wrap{display:flex;align-items:center;gap:12px;padding-block:14px}
-.logo{background:var(--red);color:#fff;font-weight:800;font-size:20px;padding:6px 10px;border-radius:8px;letter-spacing:1px}
 header h1{font-size:22px;line-height:1.2;margin:0}
 header p{margin:0;font-size:13px;opacity:.8}
 </style>
-<header><div class="wrap"><span class="logo">MDM</span><div><h1>تأكيد تجهيز الطلبيات</h1><p>إدارة المخازن · قراءة بوليصات النورس</p></div></div></header>
+<header><div class="wrap"><div><h1>تأكيد تجهيز الطلبيات</h1><p>إدارة المخازن · قراءة بوليصات النورس</p></div></div></header>
 
 <style>
 .grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
@@ -99,7 +98,7 @@ header p{margin:0;font-size:13px;opacity:.8}
 <section class="card">
   <div class="step">الأكواد المقروءة</div>
   <div id="fails"></div>
-  <div id="list"><p class="t" id="empty">ما فيش أكواد لسه.</p></div>
+  <div id="list"></div>
   <div class="manual">
     <input type="text" id="man" placeholder="لو الكاميرا ما قرتش: اكتب الكود يدوي" dir="ltr">
     <button class="btn" id="manBtn" style="background:var(--navy);color:#fff;flex:none">إضافة</button>
@@ -142,7 +141,7 @@ header p{margin:0;font-size:13px;opacity:.8}
 <script>
 {
 const $=id=>document.getElementById(id);
-const KEY='mdm-scan-v1';
+const KEY='nh-scan-v1';
 let S={emp:'',decl:'',items:[]};
 try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&Array.isArray(s.items))S=s}catch(e){}
 const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
@@ -150,24 +149,27 @@ if(!S.bid)S.bid=newId();
 if(!S.day)S.day=null;
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){};queueSync()};
 /* sync to Google Sheet */
-const API=window.MDM_API||'https://script.google.com/macros/s/AKfycbwVUu8VhjrUBwt8vyxc9r_Q3pfMMOFycj2xZDrNS9imC4gSpZ2Xsl8WdqTudvVTajjk0w/exec';
-let PIN='';try{PIN=localStorage.getItem('mdm-pin')||''}catch(e){}
+const API=window.NH_API||'https://script.google.com/macros/s/AKfycbwVUu8VhjrUBwt8vyxc9r_Q3pfMMOFycj2xZDrNS9imC4gSpZ2Xsl8WdqTudvVTajjk0w/exec';
+let PIN='';try{PIN=localStorage.getItem('nh-pin')||''}catch(e){}
 let syncing=false,dirty=false,syncT;
 async function api(params){const r=await fetch(API+'?'+new URLSearchParams(params));return r.json()}
-function queueSync(){dirty=true;clearTimeout(syncT);syncT=setTimeout(pushSync,1500)}
+function queueSync(ms){dirty=true;clearTimeout(syncT);syncT=setTimeout(pushSync,ms||1500)}
 async function pushSync(){
-  if(!API||!PIN||syncing)return;
+  if(!API||!PIN)return;
+  if(syncing){queueSync(2000);return}
   if(!S.items.length&&!S.decl){dirty=false;return}
-  syncing=true;dirty=false;
-  if(!S.day)S.day=today();
+  syncing=true;dirty=false;let retry=0;
+  if(!S.day){S.day=today();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
   const body={pin:PIN,batch:{id:S.bid,day:S.day,emp:S.emp||'',decl:parseInt(S.decl)||0,codes:S.items}};
   $('sync').textContent='جاري الحفظ…';
-  try{const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)}).then(x=>x.json());
+  try{
+    const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)}).then(x=>x.json());
     if(r.ok){$('sync').textContent='✓ محفوظ في السجل '+hm(Date.now());loadLog()}
     else if(r.error==='pin'){$('sync').textContent='الرمز غلط، ادخل من جديد';logout()}
-    else $('sync').textContent='ما تحفظش، بنعاود نحاول';}
-  catch(e){$('sync').textContent='ما فيش نت؟ البيانات محفوظة على الموبايل وبتنرفع لما يرجع النت';dirty=true;setTimeout(()=>{if(dirty)pushSync()},30000)}
-  syncing=false;if(dirty&&!syncT)pushSync();
+    else{$('sync').textContent='ما تحفظش، بنعاود نحاول';retry=10000}
+  }catch(e){$('sync').textContent='ما فيش نت؟ البيانات محفوظة على الموبايل وبتنرفع لما يرجع النت';retry=30000}
+  syncing=false;
+  if(dirty)queueSync(1500);else if(retry)queueSync(retry);
 }
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
@@ -254,7 +256,7 @@ $('man').addEventListener('keydown',e=>{if(e.key==='Enter')$('manBtn').click()})
 /* export */
 function rows(){
   const d=parseInt(S.decl)||0,n=S.items.length;
-  return {head:[['تقرير تأكيد تجهيز الطلبيات - MDM'],['التاريخ',today()],['الموظف',S.emp||'-'],['العدد المكتوب',d],['العدد المقروء',n],['الفرق',n-d],['الحالة',d===n?'مطابق':(n<d?'ناقص '+(d-n):'زايد '+(n-d))],[]],
+  return {head:[['تقرير تأكيد تجهيز الطلبيات'],['التاريخ',today()],['الموظف',S.emp||'-'],['العدد المكتوب',d],['العدد المقروء',n],['الفرق',n-d],['الحالة',d===n?'مطابق':(n<d?'ناقص '+(d-n):'زايد '+(n-d))],[]],
     table:[['#','كود البوليصة','وقت القراءة','طريقة الإدخال'],...S.items.map((x,i)=>[i+1,x.code,hm(x.t),x.m?'يدوي':'كاميرا'])]};
 }
 function buildXlsx(){
@@ -292,12 +294,12 @@ async function loadLog(){
     $('log').innerHTML=`<p style="margin:0 0 6px;font-weight:700">المجموع: ${td} مكتوب · ${ts} مقروء</p>`+html;
   }catch(e){$('log').innerHTML='<p class="t">ما قدرناش نقرا السجل، تأكد من النت.</p>'}
 }
-function logout(){PIN='';try{localStorage.removeItem('mdm-pin')}catch(e){};showPin()}
+function logout(){PIN='';try{localStorage.removeItem('nh-pin')}catch(e){};showPin()}
 function showPin(){$('pinCard').hidden=false;$('app').hidden=true}
 async function tryPin(v){
   $('pinMsg').textContent='جاري التحقق…';
   try{const r=await api({action:'ping',pin:v});
-    if(r.ok){PIN=v;try{localStorage.setItem('mdm-pin',v)}catch(e){};$('pinCard').hidden=true;$('app').hidden=false;$('pinMsg').textContent='';loadLog();if(S.items.length||S.decl)queueSync()}
+    if(r.ok){PIN=v;try{localStorage.setItem('nh-pin',v)}catch(e){};$('pinCard').hidden=true;$('app').hidden=false;$('pinMsg').textContent='';loadLog();if(S.items.length||S.decl)queueSync()}
     else $('pinMsg').textContent='الرمز غلط';
   }catch(e){$('pinMsg').textContent='ما قدرناش نتصل، تأكد من النت'}
 }
