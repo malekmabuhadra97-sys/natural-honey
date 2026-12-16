@@ -132,7 +132,7 @@ td.c{direction:ltr;text-align:right;font-weight:800}
 
 <script src="config.js?v=3"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/zxing-wasm@3.1.8/dist/iife/reader/index.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script>
 {
@@ -186,15 +186,6 @@ $('tab').addEventListener('click',e=>{const b=e.target.closest('.del');if(!b)ret
 $('refBtn').onclick=load;
 
 /* PDF reading: barcode on every page */
-function zx(c){
-  if(!window.ZXing)return null;
-  const h=new Map();h.set(ZXing.DecodeHintType.TRY_HARDER,true);
-  const r=new ZXing.MultiFormatReader();r.setHints(h);
-  try{return r.decode(new ZXing.BinaryBitmap(new ZXing.HybridBinarizer(new ZXing.HTMLCanvasElementLuminanceSource(c)))).getText()}catch(e){}
-  try{return r.decode(new ZXing.BinaryBitmap(new ZXing.HybridBinarizer(new ZXing.HTMLCanvasElementLuminanceSource(c).rotateCounterClockwise()))).getText()}catch(e){}
-  return null;
-}
-let det=null;try{if('BarcodeDetector' in window)det=new BarcodeDetector()}catch(e){det=null}
 async function readPdf(file,onPage){
   const pdf=await pdfjsLib.getDocument({data:await file.arrayBuffer()}).promise;
   const codes=[],failed=[];
@@ -206,8 +197,7 @@ async function readPdf(file,onPage){
     const ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);
     await page.render({canvasContext:ctx,viewport:vp}).promise;
     let got=[];
-    if(det){try{got=(await det.detect(c)).map(x=>x.rawValue).filter(Boolean)}catch(e){}}
-    if(!got.length){const t=zx(c);if(t)got=[t]}
+    try{got=(await ZXingWASM.readBarcodes(ctx.getImageData(0,0,c.width,c.height),{tryHarder:true,maxNumberOfSymbols:4})).map(x=>x.text).filter(Boolean)}catch(e){}
     if(!got.length){
       // صفحة بلا باركود (زي صفحة كشف التجهيز الأولى): نتأكد إنها مش بوليصة
       const tx=(await page.getTextContent()).items.map(x=>x.str).join(' ');
@@ -221,7 +211,7 @@ async function readPdf(file,onPage){
 $('pickBtn').onclick=()=>$('pdf').click();
 $('pdf').onchange=async e=>{
   const files=[...e.target.files];e.target.value='';if(!files.length)return;
-  if(!window.pdfjsLib){$('upMsg').textContent='مكتبة قراءة PDF ما تحمّلتش، حدّث الصفحة';return}
+  if(!window.pdfjsLib||!window.ZXingWASM){$('upMsg').textContent='مكتبة القراءة ما تحمّلتش، حدّث الصفحة';return}
   $('upMsg').textContent='';$('prev').hidden=true;$('readBox').hidden=false;$('pickBtn').disabled=true;
   const all=[],fails=[];
   try{
