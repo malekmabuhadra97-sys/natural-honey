@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>شاشة الأدمن · تجهيز الطلبيات</title>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f6fb,#0b1220);--card:light-dark(#fff,#121c30);--ink:light-dark(#0f1a33,#e8edf7);--mut:light-dark(#5b6782,#93a0bb);--navy:#13254a;--red:#d71920;--ok:#1a8f4c;--warn:#b26a00;--line:light-dark(#dde3ee,#24314d)}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Tajawal,system-ui,sans-serif;overflow-x:clip}
+button,input{font:inherit}
+.wrap{max-width:1000px;margin:0 auto;padding:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+.btn{min-height:44px;border:0;border-radius:12px;padding:8px 16px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn:disabled{opacity:.5;cursor:default}
+.btn:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+input[type=password],input[type=date]{min-height:44px;border:1px solid var(--line);border-radius:10px;padding:6px 12px;background:var(--bg);color:var(--ink);font-size:16px}
+.t{font-size:13px;color:var(--mut)}
+.step{font-size:13px;color:var(--red);font-weight:800;margin-bottom:8px}
+h2{font-size:20px;margin:0 0 10px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--navy);color:#fff;border-bottom:5px solid var(--red)}
+header .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding-block:14px}
+header h1{font-size:22px;margin:0;line-height:1.2}
+header p{margin:0;font-size:13px;opacity:.8}
+</style>
+<header><div class="wrap"><div><h1>شاشة الأدمن</h1><p>رفع ملفات البوليصات ومتابعة التجهيز</p></div><button class="btn" id="refBtn" style="background:#ffffff22;color:#fff" hidden>↻ تحديث</button></div></header>
+
+<main class="wrap">
+
+<section class="card" id="pinCard" hidden style="max-width:420px">
+  <div class="step">الدخول</div>
+  <label for="pin" style="font-weight:700;display:block;margin-bottom:6px">رمز الأدمن</label>
+  <div style="display:flex;gap:8px"><input type="password" id="pin" inputmode="numeric" autocomplete="off" style="flex:1"><button class="btn" id="pinBtn" style="background:var(--red);color:#fff">دخول</button></div>
+  <p id="pinMsg" class="t" style="margin:8px 0 0"></p>
+</section>
+
+<div id="app" hidden>
+
+<style>
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;text-align:center}
+@media(max-width:600px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.kpis div{background:var(--bg);border-radius:12px;padding:12px 4px}
+.kpis b{display:block;font-size:44px;line-height:1.05;font-weight:800}
+.kpis span{font-size:14px;color:var(--mut);font-weight:700}
+.bar{height:12px;background:var(--bg);border-radius:6px;margin-top:12px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ok);width:0}
+</style>
+<section class="card">
+  <div class="step">الوضع الحالي · كل الملفات</div>
+  <div class="kpis">
+    <div><b id="kTot">0</b><span>المطلوب</span></div>
+    <div><b id="kDone" style="color:var(--ok)">0</b><span>تجهزت</span></div>
+    <div><b id="kLeft" style="color:var(--red)">0</b><span>باقية</span></div>
+    <div><b id="kExtra" style="color:var(--warn)">0</b><span>زايدة</span></div>
+  </div>
+  <div class="bar"><i id="kBar"></i></div>
+  <p class="t" id="kNote" style="margin:8px 0 0"></p>
+</section>
+
+<style>
+.drop{border:2px dashed var(--line);border-radius:12px;padding:18px;text-align:center}
+.chips{display:flex;flex-wrap:wrap;gap:6px;max-height:220px;overflow:auto;padding:4px 0}
+.chip{direction:ltr;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:3px 8px;font-weight:700;font-size:14px}
+.prog{height:8px;background:var(--bg);border-radius:6px;overflow:hidden;margin-top:10px}.prog i{display:block;height:100%;background:var(--navy);width:0}
+:root[data-theme=dark] .prog i{background:#6d8ad8}
+</style>
+<section class="card">
+  <div class="step">رفع ملف بوليصات</div>
+  <div class="drop">
+    <button class="btn" id="pickBtn" style="background:var(--red);color:#fff">📄 اختار ملف PDF من النورس</button>
+    <input type="file" id="pdf" accept="application/pdf" multiple hidden>
+    <p class="t" style="margin:8px 0 0">تقدر تختار أكثر من ملف مع بعض. البوليصة المكررة تنحسب مرة وحدة.</p>
+  </div>
+  <div id="readBox" hidden>
+    <p id="readMsg" style="margin:12px 0 0;font-weight:700"></p>
+    <div class="prog"><i id="readBar"></i></div>
+  </div>
+  <div id="prev" hidden style="margin-top:12px">
+    <p id="prevMsg" style="margin:0 0 6px;font-weight:700"></p>
+    <p id="prevWarn" class="t" style="margin:0 0 6px;color:var(--red)"></p>
+    <div class="chips" id="prevList"></div>
+    <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+      <button class="btn" id="okBtn" style="background:var(--ok);color:#fff">✓ اعتماد وإضافة للمطلوب</button>
+      <button class="btn" id="cancelBtn" style="background:var(--bg);color:var(--ink);border:1px solid var(--line)">إلغاء</button>
+    </div>
+  </div>
+  <p id="upMsg" style="margin:10px 0 0;font-weight:700"></p>
+</section>
+
+<style>
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.tabs button{min-height:44px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;padding:6px 14px;font-weight:700;cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--navy);color:#fff;border-color:var(--navy)}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:start;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{color:var(--mut);font-size:13px}
+td.c{direction:ltr;text-align:right;font-weight:800}
+.scroll{overflow-x:auto;max-height:520px;overflow-y:auto}
+.del{min-height:36px;border:1px solid var(--red);color:var(--red);background:transparent;border-radius:8px;padding:2px 10px;cursor:pointer;font-weight:700}
+@media(max-width:600px){table{font-size:13px}}
+</style>
+<section class="card">
+  <div class="tabs" role="tablist">
+    <button role="tab" data-t="left" aria-selected="true">باقية</button>
+    <button role="tab" data-t="extra" aria-selected="false">زايدة</button>
+    <button role="tab" data-t="files" aria-selected="false">الملفات</button>
+    <button role="tab" data-t="day" aria-selected="false">الموظفين حسب اليوم</button>
+    <button role="tab" data-t="done" aria-selected="false">تجهزت</button>
+  </div>
+  <div id="dayPick" hidden style="margin-bottom:10px"><input type="date" id="day"></div>
+  <div class="scroll" id="tab"></div>
+  <div style="margin-top:12px"><button class="btn" id="xlsBtn" style="background:var(--ok);color:#fff">⬇ تقرير Excel</button></div>
+</section>
+
+</div>
+
+<div id="dlg" hidden style="position:fixed;inset:0;background:#0008;display:grid;place-items:center;padding:16px;z-index:9">
+  <div class="card" style="max-width:380px;margin:0">
+    <p id="dlgT" style="margin-top:0;font-weight:700"></p>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><button class="btn" id="dlgY" style="background:var(--red);color:#fff">نعم</button><button class="btn" id="dlgN" style="background:var(--bg);color:var(--ink);border:1px solid var(--line)">لا</button></div>
+  </div>
+</div>
+</main>
+
+<script src="config.js?v=3"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const API=window.NH_API||'https://script.google.com/macros/s/AKfycbwVUu8VhjrUBwt8vyxc9r_Q3pfMMOFycj2xZDrNS9imC4gSpZ2Xsl8WdqTudvVTajjk0w/exec';
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+let PIN='';try{PIN=localStorage.getItem('nh-admin-pin')||''}catch(e){}
+let D=null,tab='left',pend=null;
+$('day').value=today();
+if(window.pdfjsLib)pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+function ask(t,yes){$('dlgT').textContent=t;$('dlg').hidden=false;$('dlgY').onclick=()=>{$('dlg').hidden=true;yes()};$('dlgN').onclick=()=>{$('dlg').hidden=true}}
+async function api(params){const r=await fetch(API+'?'+new URLSearchParams(params));return r.json()}
+async function post(body){const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)});return r.json()}
+
+/* dashboard */
+async function load(){
+  if(!PIN)return;
+  try{const r=await api({action:'admin',pin:PIN,day:$('day').value||today()});
+    if(!r.ok){if(r.error==='pin')logout();return}
+    D=r;show();
+  }catch(e){$('kNote').textContent='ما قدرناش نوصل للشيت، تأكد من النت'}
+}
+function show(){
+  $('kTot').textContent=D.total;$('kDone').textContent=D.done.length;$('kLeft').textContent=D.pending.length;$('kExtra').textContent=D.extra.length;
+  $('kBar').style.width=D.total?D.done.length/D.total*100+'%':'0';
+  $('kNote').textContent=D.total?('تجهز '+Math.round(D.done.length/D.total*100)+'% من البوليصات المرفوعة · آخر تحديث '+new Date().toLocaleTimeString('ar-LY',{hour:'2-digit',minute:'2-digit'})):'ما فيش ملفات مرفوعة لسه. ارفع أول ملف من تحت.';
+  renderTab();
+}
+function renderTab(){
+  document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===tab));
+  $('dayPick').hidden=tab!=='day';
+  if(!D){$('tab').innerHTML='';return}
+  let h='';
+  if(tab==='left')h=D.pending.length?`<table><thead><tr><th>#</th><th>كود البوليصة</th><th>الملف</th><th>تاريخ الرفع</th></tr></thead><tbody>${D.pending.map((p,i)=>`<tr><td>${i+1}</td><td class="c">${esc(p.code)}</td><td>${esc(p.file)}</td><td>${esc(p.up)}</td></tr>`).join('')}</tbody></table>`:'<p>✓ ما فيش بوليصات باقية.</p>';
+  if(tab==='extra')h=D.extra.length?`<p class="t" style="margin-top:0">بوليصات تصوّرت وهي مش في أي ملف مرفوع.</p><table><thead><tr><th>كود البوليصة</th><th>الموظف</th><th>التاريخ</th><th>الوقت</th></tr></thead><tbody>${D.extra.map(p=>`<tr><td class="c">${esc(p.code)}</td><td>${esc(p.emp)}</td><td>${esc(p.day)}</td><td>${esc(p.time)}</td></tr>`).join('')}</tbody></table>`:'<p>✓ ما فيش بوليصات زايدة.</p>';
+  if(tab==='files')h=D.files.length?`<table><thead><tr><th>الملف</th><th>تاريخ الرفع</th><th>تجهز</th><th></th></tr></thead><tbody>${D.files.slice().reverse().map(f=>`<tr><td>${esc(f.name)}</td><td>${esc(f.day)} ${esc(f.time)}</td><td><b>${f.done}</b> من ${f.total}</td><td>${f.done<f.total?`<button class="del" data-id="${esc(f.id)}" data-n="${esc(f.name)}" data-k="${f.total-f.done}">حذف الباقي</button>`:'✓'}</td></tr>`).join('')}</tbody></table>`:'<p>ما فيش ملفات مرفوعة.</p>';
+  if(tab==='day'){const B=D.batches;const tot=B.reduce((a,b)=>a+b.scanned,0);
+    h=B.length?`<p style="margin-top:0;font-weight:700">المجموع يوم ${esc(D.day)}: ${tot} بوليصة</p><table><thead><tr><th>الموظف</th><th>آخر تحديث</th><th>صوّر</th><th>المفترض وقت البدء</th></tr></thead><tbody>${B.map(b=>`<tr><td>${esc(b.emp||'بدون اسم')}</td><td>${esc(b.time)}</td><td><b>${b.scanned}</b></td><td>${b.decl}</td></tr>`).join('')}</tbody></table>`:'<p>ما فيش دفعات في اليوم هذا.</p>'}
+  if(tab==='done')h=D.done.length?`<table><thead><tr><th>كود البوليصة</th><th>الملف</th><th>الموظف</th><th>التاريخ</th><th>الوقت</th></tr></thead><tbody>${D.done.slice().reverse().map(p=>`<tr><td class="c">${esc(p.code)}</td><td>${esc(p.file)}</td><td>${esc(p.emp)}</td><td>${esc(p.day)}</td><td>${esc(p.time)}</td></tr>`).join('')}</tbody></table>`:'<p>ما تجهز شي لسه.</p>';
+  $('tab').innerHTML=h;
+}
+document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(!b)return;tab=b.dataset.t;renderTab()});
+$('day').addEventListener('change',load);
+$('tab').addEventListener('click',e=>{const b=e.target.closest('.del');if(!b)return;
+  ask('تحذف '+b.dataset.k+' بوليصة باقية من الملف «'+b.dataset.n+'»؟ اللي تجهز منه يبقى محفوظ.',async()=>{
+    try{const r=await post({action:'removeFile',pin:PIN,id:b.dataset.id});$('upMsg').textContent=r.ok?'تم حذف '+r.removed+' بوليصة':'ما تمش الحذف';load()}catch(e){$('upMsg').textContent='ما فيش نت'}})});
+$('refBtn').onclick=load;
+
+/* PDF reading: barcode on every page */
+function zx(c){
+  if(!window.ZXing)return null;
+  const h=new Map();h.set(ZXing.DecodeHintType.TRY_HARDER,true);
+  const r=new ZXing.MultiFormatReader();r.setHints(h);
+  try{return r.decode(new ZXing.BinaryBitmap(new ZXing.HybridBinarizer(new ZXing.HTMLCanvasElementLuminanceSource(c)))).getText()}catch(e){}
+  try{return r.decode(new ZXing.BinaryBitmap(new ZXing.HybridBinarizer(new ZXing.HTMLCanvasElementLuminanceSource(c).rotateCounterClockwise()))).getText()}catch(e){}
+  return null;
+}
+let det=null;try{if('BarcodeDetector' in window)det=new BarcodeDetector()}catch(e){det=null}
+async function readPdf(file,onPage){
+  const pdf=await pdfjsLib.getDocument({data:await file.arrayBuffer()}).promise;
+  const codes=[],failed=[];
+  for(let i=1;i<=pdf.numPages;i++){
+    onPage(i,pdf.numPages);
+    const page=await pdf.getPage(i);
+    const vp=page.getViewport({scale:2.8});
+    const c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;
+    const ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);
+    await page.render({canvasContext:ctx,viewport:vp}).promise;
+    let got=[];
+    if(det){try{got=(await det.detect(c)).map(x=>x.rawValue).filter(Boolean)}catch(e){}}
+    if(!got.length){const t=zx(c);if(t)got=[t]}
+    if(!got.length){
+      // صفحة بلا باركود (زي صفحة كشف التجهيز الأولى): نتأكد إنها مش بوليصة
+      const tx=(await page.getTextContent()).items.map(x=>x.str).join(' ');
+      if(/كود|الطلب|ب ل ط ل ا/.test(tx))failed.push(i);
+    }
+    got.forEach(x=>codes.push(x.trim()));
+    page.cleanup();
+  }
+  return {codes,failed,pages:pdf.numPages};
+}
+$('pickBtn').onclick=()=>$('pdf').click();
+$('pdf').onchange=async e=>{
+  const files=[...e.target.files];e.target.value='';if(!files.length)return;
+  if(!window.pdfjsLib){$('upMsg').textContent='مكتبة قراءة PDF ما تحمّلتش، حدّث الصفحة';return}
+  $('upMsg').textContent='';$('prev').hidden=true;$('readBox').hidden=false;$('pickBtn').disabled=true;
+  const all=[],fails=[];
+  try{
+    for(let f=0;f<files.length;f++){
+      const r=await readPdf(files[f],(i,n)=>{$('readMsg').textContent='جاري قراءة «'+files[f].name+'» صفحة '+i+' من '+n+'…';$('readBar').style.width=(i/n*100)+'%'});
+      r.codes.forEach(c=>all.push(c));r.failed.forEach(p=>fails.push(files[f].name+' ص'+p));
+    }
+  }catch(err){$('readBox').hidden=true;$('pickBtn').disabled=false;$('upMsg').textContent='ما قدرناش نقرا الملف. تأكد إنه PDF من النورس.';return}
+  $('readBox').hidden=true;$('pickBtn').disabled=false;
+  const uniq=[...new Set(all)];
+  const known=new Set(D?[...D.pending.map(p=>p.code),...D.done.map(p=>p.code)]:[]);
+  const fresh=uniq.filter(c=>!known.has(c));
+  pend={id:newId(),name:files.map(f=>f.name.replace(/\.pdf$/i,'')).join(' + ').slice(0,150),codes:uniq};
+  $('prevMsg').textContent='لقينا '+uniq.length+' بوليصة · الجديدة منها '+fresh.length+(uniq.length-fresh.length?' · مرفوعة قبل '+(uniq.length-fresh.length):'');
+  $('prevWarn').textContent=fails.length?'⚠️ صفحات ما انقرا منها باركود: '+fails.join('، ')+'. راجعها، وتقدر تضيفها من الموظف يدوي.':'';
+  $('prevList').innerHTML=uniq.map(c=>`<span class="chip" style="${known.has(c)?'opacity:.5':''}">${esc(c)}</span>`).join('');
+  $('okBtn').disabled=!fresh.length;
+  $('prev').hidden=false;
+};
+$('cancelBtn').onclick=()=>{pend=null;$('prev').hidden=true};
+$('okBtn').onclick=async()=>{
+  if(!pend)return;$('okBtn').disabled=true;$('upMsg').textContent='جاري الإضافة…';
+  try{const r=await post({action:'addFile',pin:PIN,id:pend.id,name:pend.name,codes:pend.codes});
+    if(r.ok){$('upMsg').textContent='✓ تمت إضافة '+r.added+' بوليصة للمطلوب'+(r.dup?' ('+r.dup+' كانت مرفوعة قبل)':'');pend=null;$('prev').hidden=true;load()}
+    else{$('upMsg').textContent=r.error==='pin'?'رمز الأدمن غلط':'ما تمتش الإضافة';$('okBtn').disabled=false}
+  }catch(e){$('upMsg').textContent='ما فيش نت، عاود';$('okBtn').disabled=false}
+};
+
+/* Excel */
+$('xlsBtn').onclick=()=>{
+  if(!D||!window.XLSX)return;
+  const wb=XLSX.utils.book_new();wb.Workbook={Views:[{RTL:true},{RTL:true},{RTL:true},{RTL:true},{RTL:true}]};
+  const add=(name,rows,cols)=>{const ws=XLSX.utils.aoa_to_sheet(rows);ws['!cols']=cols.map(w=>({wch:w}));XLSX.utils.book_append_sheet(wb,ws,name)};
+  add('الملخص',[['تقرير تجهيز الطلبيات'],['التاريخ',today()],['المطلوب',D.total],['تجهزت',D.done.length],['باقية',D.pending.length],['زايدة',D.extra.length]],[18,14]);
+  add('باقية',[['كود البوليصة','الملف','تاريخ الرفع'],...D.pending.map(p=>[p.code,p.file,p.up])],[16,40,12]);
+  add('زايدة',[['كود البوليصة','الموظف','التاريخ','الوقت'],...D.extra.map(p=>[p.code,p.emp,p.day,p.time])],[16,16,12,10]);
+  add('تجهزت',[['كود البوليصة','الملف','الموظف','التاريخ','الوقت'],...D.done.map(p=>[p.code,p.file,p.emp,p.day,p.time])],[16,40,16,12,10]);
+  add('الملفات',[['الملف','تاريخ الرفع','عدد البوليصات','تجهز'],...D.files.map(f=>[f.name,f.day+' '+f.time,f.total,f.done])],[40,18,14,10]);
+  const blob=new Blob([XLSX.write(wb,{bookType:'xlsx',type:'array'})],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='تقرير التجهيز '+today()+'.xlsx';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+};
+
+/* pin */
+function logout(){PIN='';try{localStorage.removeItem('nh-admin-pin')}catch(e){};$('pinCard').hidden=false;$('app').hidden=true;$('refBtn').hidden=true}
+async function tryPin(v){
+  $('pinMsg').textContent='جاري التحقق…';
+  try{const r=await api({action:'admin',pin:v,day:today()});
+    if(r.ok){PIN=v;try{localStorage.setItem('nh-admin-pin',v)}catch(e){};$('pinCard').hidden=true;$('app').hidden=false;$('refBtn').hidden=false;$('pinMsg').textContent='';D=r;show()}
+    else $('pinMsg').textContent='الرمز غلط';
+  }catch(e){$('pinMsg').textContent='ما قدرناش نتصل، تأكد من النت'}
+}
+$('pinBtn').onclick=()=>tryPin($('pin').value.trim());
+$('pin').addEventListener('keydown',e=>{if(e.key==='Enter')$('pinBtn').click()});
+if(!PIN)logout();else{$('app').hidden=false;$('refBtn').hidden=false;load()}
+setInterval(()=>{if(PIN&&!pend)load()},60000);
+}
+</script>
+</body>
+</html>
