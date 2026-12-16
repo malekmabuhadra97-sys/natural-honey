@@ -117,7 +117,8 @@ td.c{direction:ltr;text-align:right;font-weight:800}
   </div>
   <div id="dayPick" hidden style="margin-bottom:10px"><input type="date" id="day"></div>
   <div class="scroll" id="tab"></div>
-  <div style="margin-top:12px"><button class="btn" id="xlsBtn" style="background:var(--ok);color:#fff">⬇ تقرير Excel</button></div>
+  <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="xlsBtn" style="background:var(--ok);color:#fff">⬇ تقرير Excel</button><button class="btn" id="pdfBtn" style="background:var(--navy);color:#fff">🖨 طباعة الباقي PDF</button></div>
+  <p id="pdfMsg" style="margin:8px 0 0;font-weight:700"></p>
 </section>
 
 </div>
@@ -134,6 +135,7 @@ td.c{direction:ltr;text-align:right;font-weight:800}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/zxing-wasm@3.1.8/dist/iife/reader/index.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -187,8 +189,9 @@ $('refBtn').onclick=load;
 
 /* PDF reading: barcode on every page */
 async function readPdf(file,onPage){
-  const pdf=await pdfjsLib.getDocument({data:await file.arrayBuffer()}).promise;
-  const codes=[],failed=[];
+  const buf=await file.arrayBuffer();
+  const pdf=await pdfjsLib.getDocument({data:new Uint8Array(buf.slice(0))}).promise;
+  const codes=[],failed=[],pages=[];
   for(let i=1;i<=pdf.numPages;i++){
     onPage(i,pdf.numPages);
     const page=await pdf.getPage(i);
@@ -204,40 +207,86 @@ async function readPdf(file,onPage){
       if(/كود|الطلب|ب ل ط ل ا/.test(tx))failed.push(i);
     }
     got.forEach(x=>codes.push(x.trim()));
+    if(got.length===1)pages.push({code:got[0].trim(),idx:i-1});
     page.cleanup();
   }
-  return {codes,failed,pages:pdf.numPages};
+  return {codes,failed,pages,buf};
 }
 $('pickBtn').onclick=()=>$('pdf').click();
 $('pdf').onchange=async e=>{
   const files=[...e.target.files];e.target.value='';if(!files.length)return;
   if(!window.pdfjsLib||!window.ZXingWASM){$('upMsg').textContent='مكتبة القراءة ما تحمّلتش، حدّث الصفحة';return}
   $('upMsg').textContent='';$('prev').hidden=true;$('readBox').hidden=false;$('pickBtn').disabled=true;
-  const all=[],fails=[];
+  const all=[],fails=[],srcPages=[];
   try{
     for(let f=0;f<files.length;f++){
       const r=await readPdf(files[f],(i,n)=>{$('readMsg').textContent='جاري قراءة «'+files[f].name+'» صفحة '+i+' من '+n+'…';$('readBar').style.width=(i/n*100)+'%'});
       r.codes.forEach(c=>all.push(c));r.failed.forEach(p=>fails.push(files[f].name+' ص'+p));
+      r.pages.forEach(p=>srcPages.push({code:p.code,idx:p.idx,buf:r.buf}));
     }
   }catch(err){$('readBox').hidden=true;$('pickBtn').disabled=false;$('upMsg').textContent='ما قدرناش نقرا الملف. تأكد إنه PDF من النورس.';return}
   $('readBox').hidden=true;$('pickBtn').disabled=false;
   const uniq=[...new Set(all)];
   const known=new Set(D?[...D.pending.map(p=>p.code),...D.done.map(p=>p.code)]:[]);
   const fresh=uniq.filter(c=>!known.has(c));
-  pend={id:newId(),name:files.map(f=>f.name.replace(/\.pdf$/i,'')).join(' + ').slice(0,150),codes:uniq};
+  pend={id:newId(),name:files.map(f=>f.name.replace(/\.pdf$/i,'')).join(' + ').slice(0,150),codes:uniq,src:srcPages};
   $('prevMsg').textContent='لقينا '+uniq.length+' بوليصة · الجديدة منها '+fresh.length+(uniq.length-fresh.length?' · مرفوعة قبل '+(uniq.length-fresh.length):'');
   $('prevWarn').textContent=fails.length?'⚠️ صفحات ما انقرا منها باركود: '+fails.join('، ')+'. راجعها، وتقدر تضيفها من الموظف يدوي.':'';
   $('prevList').innerHTML=uniq.map(c=>`<span class="chip" style="${known.has(c)?'opacity:.5':''}">${esc(c)}</span>`).join('');
-  $('okBtn').disabled=!fresh.length;
+  $('okBtn').disabled=!uniq.length;
   $('prev').hidden=false;
 };
 $('cancelBtn').onclick=()=>{pend=null;$('prev').hidden=true};
 $('okBtn').onclick=async()=>{
   if(!pend)return;$('okBtn').disabled=true;$('upMsg').textContent='جاري الإضافة…';
   try{const r=await post({action:'addFile',pin:PIN,id:pend.id,name:pend.name,codes:pend.codes});
-    if(r.ok){$('upMsg').textContent='✓ تمت إضافة '+r.added+' بوليصة للمطلوب'+(r.dup?' ('+r.dup+' كانت مرفوعة قبل)':'');pend=null;$('prev').hidden=true;load()}
+    if(r.ok){const msg='✓ تمت إضافة '+r.added+' بوليصة للمطلوب'+(r.dup?' ('+r.dup+' كانت مرفوعة قبل)':'');const src=pend.src;pend=null;$('prev').hidden=true;load();await savePages(src,msg)}
     else{$('upMsg').textContent=r.error==='pin'?'رمز الأدمن غلط':'ما تمتش الإضافة';$('okBtn').disabled=false}
   }catch(e){$('upMsg').textContent='ما فيش نت، عاود';$('okBtn').disabled=false}
+};
+
+/* PDF: حفظ صفحات البوليصات الأصلية وطباعة الباقي */
+const b64of=bytes=>{let s='';const CH=0x8000;for(let i=0;i<bytes.length;i+=CH)s+=String.fromCharCode.apply(null,bytes.subarray(i,i+CH));return btoa(s)};
+const bytesOf=b64=>{const s=atob(b64),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u};
+async function savePages(src,msg){
+  if(!window.PDFLib||!src||!src.length){$('upMsg').textContent=msg;return}
+  const docs=new Map();let done=0,batch=[];
+  const flush=async()=>{if(!batch.length)return;await post({action:'savePages',pin:PIN,pages:batch});batch=[]};
+  try{
+    for(const p of src){
+      if(!docs.has(p.buf))docs.set(p.buf,await PDFLib.PDFDocument.load(p.buf));
+      const one=await PDFLib.PDFDocument.create();const [pg]=await one.copyPages(docs.get(p.buf),[p.idx]);one.addPage(pg);
+      batch.push({code:p.code,b64:b64of(await one.save())});done++;
+      $('upMsg').textContent=msg+' · جاري حفظ صفحات PDF '+done+' من '+src.length+'…';
+      if(batch.length>=6)await flush();
+    }
+    await flush();
+    post({action:'cleanPages',pin:PIN}).catch(()=>{});
+    $('upMsg').textContent=msg+' · ✓ صفحات PDF محفوظة للطباعة';
+  }catch(e){$('upMsg').textContent=msg+' · ⚠️ صفحات PDF ما تحفظتش كلها (ما فيش نت؟). ارفع الملف مرة ثانية باش تكمل.'}
+}
+$('pdfBtn').onclick=async()=>{
+  if(!D||!window.PDFLib)return;
+  const codes=D.pending.map(p=>p.code);
+  if(!codes.length){$('pdfMsg').textContent='ما فيش بوليصات باقية للطباعة';return}
+  $('pdfBtn').disabled=true;const got={},missing=[];
+  try{
+    for(let i=0;i<codes.length;i+=10){
+      $('pdfMsg').textContent='جاري تجهيز PDF '+Math.min(i+10,codes.length)+' من '+codes.length+'…';
+      const r=await post({action:'getPages',pin:PIN,codes:codes.slice(i,i+10)});
+      if(!r.ok){$('pdfMsg').textContent='ما قدرناش نجيب الصفحات';$('pdfBtn').disabled=false;return}
+      r.pages.forEach(p=>got[p.code]=p.b64);r.missing.forEach(c=>missing.push(c));
+    }
+    const out=await PDFLib.PDFDocument.create();let n=0;
+    for(const c of codes){if(!got[c])continue;const src=await PDFLib.PDFDocument.load(bytesOf(got[c]));const pgs=await out.copyPages(src,src.getPageIndices());pgs.forEach(p=>out.addPage(p));n++}
+    if(!n){$('pdfMsg').textContent='صفحات الباقي مش محفوظة (الملفات انرفعت قبل ميزة الطباعة). ارفع الملف مرة ثانية.';$('pdfBtn').disabled=false;return}
+    const blob=new Blob([await out.save()],{type:'application/pdf'});
+    const url=URL.createObjectURL(blob);
+    const a=document.createElement('a');a.href=url;a.download='الباقي '+today()+' عدد '+n+'.pdf';document.body.appendChild(a);a.click();a.remove();
+    window.open(url,'_blank');
+    $('pdfMsg').textContent='✓ PDF فيه '+n+' بوليصة باقية'+(missing.length?' · ⚠️ '+missing.length+' ما عندهاش صفحة محفوظة: '+missing.join('، '):'');
+  }catch(e){$('pdfMsg').textContent='صار خطأ في تجهيز PDF، عاود'}
+  $('pdfBtn').disabled=false;
 };
 
 /* Excel */
