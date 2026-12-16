@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>تأكيد تجهيز الطلبيات</title>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f6fb,#0b1220);--card:light-dark(#fff,#121c30);--ink:light-dark(#0f1a33,#e8edf7);--mut:light-dark(#5b6782,#93a0bb);--navy:#13254a;--red:#d71920;--ok:#1a8f4c;--line:light-dark(#dde3ee,#24314d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Tajawal,system-ui,sans-serif;overflow-x:clip}
+button,input{font:inherit}
+.wrap{max-width:640px;margin:0 auto;padding:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+.btn{min-height:48px;border:0;border-radius:12px;padding:10px 16px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+input[type=text],input[type=number]{width:100%;min-height:48px;border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--bg);color:var(--ink);font-size:16px}
+label{font-weight:700;display:block;margin-bottom:6px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--navy);color:#fff;border-bottom:5px solid var(--red)}
+header .wrap{display:flex;align-items:center;gap:12px;padding-block:14px}
+.logo{background:var(--red);color:#fff;font-weight:800;font-size:20px;padding:6px 10px;border-radius:8px;letter-spacing:1px}
+header h1{font-size:22px;line-height:1.2;margin:0}
+header p{margin:0;font-size:13px;opacity:.8}
+</style>
+<header><div class="wrap"><span class="logo">MDM</span><div><h1>تأكيد تجهيز الطلبيات</h1><p>إدارة المخازن · قراءة بوليصات النورس</p></div></div></header>
+
+<style>
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+@media(max-width:420px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.step{font-size:13px;color:var(--red);font-weight:800;margin-bottom:8px}
+</style>
+<main class="wrap">
+
+<section class="card" id="pinCard" hidden>
+  <div class="step">الدخول</div>
+  <label for="pin">رمز الموظفين</label>
+  <div style="display:flex;gap:8px"><input type="password" id="pin" inputmode="numeric" autocomplete="off"><button class="btn" id="pinBtn" style="background:var(--red);color:#fff;flex:none">دخول</button></div>
+  <p id="pinMsg" class="t" style="margin:8px 0 0"></p>
+</section>
+<div id="app">
+
+<section class="card">
+  <div class="step">الخطوة 1 · بيانات التجهيز</div>
+  <div class="grid2">
+    <div><label for="emp">اسم الموظف</label><input type="text" id="emp" placeholder="مثلًا: أحمد"></div>
+    <div><label for="decl">كم طلبية جهزت؟</label><input type="number" id="decl" inputmode="numeric" min="0" placeholder="0"></div>
+  </div>
+</section>
+
+<style>
+.meter{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;text-align:center}
+.meter div{background:var(--bg);border-radius:12px;padding:10px 4px}
+.meter b{display:block;font-size:40px;line-height:1.05;font-weight:800}
+.meter span{font-size:13px;color:var(--mut)}
+#status{margin-top:12px;border-radius:12px;padding:12px;font-weight:800;text-align:center;font-size:18px;background:var(--bg)}
+#status.ok{background:var(--ok);color:#fff}#status.bad{background:var(--red);color:#fff}
+.bar{height:10px;background:var(--bg);border-radius:6px;margin-top:12px;overflow:hidden}.bar i{display:block;height:100%;background:var(--navy);width:0;transition:width .3s}
+:root[data-theme=dark] .bar i{background:#6d8ad8}
+</style>
+<section class="card">
+  <div class="step">الخطوة 2 · صوّر البوليصات</div>
+  <div class="grid2" style="margin-bottom:14px">
+    <button class="btn" id="camBtn" style="background:var(--red);color:#fff">📷 صوّر بوليصة</button>
+    <button class="btn" id="galBtn" style="background:var(--navy);color:#fff">🖼 اختار صور</button>
+  </div>
+  <input type="file" id="cam" accept="image/*" capture="environment" hidden>
+  <input type="file" id="gal" accept="image/*" multiple hidden>
+  <div class="meter">
+    <div><b id="mDecl">0</b><span>المكتوب</span></div>
+    <div><b id="mScan">0</b><span>المقروء</span></div>
+    <div><b id="mDiff">0</b><span>الفرق</span></div>
+  </div>
+  <div class="bar"><i id="barI"></i></div>
+  <div id="status">اكتب عدد الطلبيات وابدا التصوير</div>
+  <p id="busy" style="margin:10px 0 0;color:var(--mut);font-size:14px"></p>
+</section>
+
+<style>
+.row{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:0}
+.num{width:30px;height:30px;flex:none;border-radius:50%;background:var(--navy);color:#fff;display:grid;place-items:center;font-size:13px;font-weight:700}
+.code{font-weight:800;font-size:17px;direction:ltr;text-align:right;overflow-wrap:anywhere}
+.t{font-size:13px;color:var(--mut)}
+.x{margin-inline-start:auto;flex:none;width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--red);font-size:20px;cursor:pointer}
+.fail{display:flex;gap:10px;align-items:center;padding:10px;border:2px dashed var(--red);border-radius:12px;margin-bottom:10px}
+.fail img{width:64px;height:64px;object-fit:cover;border-radius:8px;flex:none}
+.fail .in{flex:1;display:grid;gap:6px}
+.manual{display:flex;gap:8px;margin-top:12px}
+.manual input{flex:1}
+</style>
+<section class="card">
+  <div class="step">الأكواد المقروءة</div>
+  <div id="fails"></div>
+  <div id="list"><p class="t" id="empty">ما فيش أكواد لسه.</p></div>
+  <div class="manual">
+    <input type="text" id="man" placeholder="لو الكاميرا ما قرتش: اكتب الكود يدوي" dir="ltr">
+    <button class="btn" id="manBtn" style="background:var(--navy);color:#fff;flex:none">إضافة</button>
+  </div>
+</section>
+
+<section class="card">
+  <div class="step">الخطوة 3 · التصدير</div>
+  <div class="grid2">
+    <button class="btn" id="xlsBtn" style="background:var(--ok);color:#fff">⬇ ملف Excel</button>
+    <button class="btn" id="copyBtn" style="background:var(--bg);color:var(--ink);border:1px solid var(--line)">نسخ الجدول</button>
+  </div>
+  <p id="msg" class="t" style="margin:10px 0 0"></p>
+  <p id="sync" class="t" style="margin:6px 0 0"></p>
+  <button class="btn" id="newBtn" style="background:transparent;color:var(--red);border:1px solid var(--red);width:100%;margin-top:12px">بدء دفعة جديدة</button>
+</section>
+
+<style>
+.bt{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.bt:last-child{border-bottom:0}
+.pill{border-radius:20px;padding:2px 10px;font-size:13px;font-weight:700;color:#fff;align-self:center}
+</style>
+<section class="card">
+  <div class="step">سجل اليوم · كل الدفعات المحفوظة</div>
+  <div id="log"><p class="t">جاري التحميل…</p></div>
+</section>
+
+</div>
+<div id="dlg" hidden style="position:fixed;inset:0;background:#0008;display:grid;place-items:center;padding:16px;z-index:9">
+  <div class="card" style="max-width:360px;margin:0">
+    <p id="dlgT" style="margin-top:0;font-weight:700"></p>
+    <div class="grid2"><button class="btn" id="dlgY" style="background:var(--red);color:#fff">نعم</button><button class="btn" id="dlgN" style="background:var(--bg);color:var(--ink);border:1px solid var(--line)">لا</button></div>
+  </div>
+</div>
+</main>
+
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const KEY='mdm-scan-v1';
+let S={emp:'',decl:'',items:[]};
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&Array.isArray(s.items))S=s}catch(e){}
+const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+if(!S.bid)S.bid=newId();
+if(!S.day)S.day=null;
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){};queueSync()};
+/* sync to Google Sheet */
+const API=window.MDM_API||'';
+let PIN='';try{PIN=localStorage.getItem('mdm-pin')||''}catch(e){}
+let syncing=false,dirty=false,syncT;
+async function api(params){const r=await fetch(API+'?'+new URLSearchParams(params));return r.json()}
+function queueSync(){dirty=true;clearTimeout(syncT);syncT=setTimeout(pushSync,1500)}
+async function pushSync(){
+  if(!API||!PIN||syncing)return;
+  if(!S.items.length&&!S.decl){dirty=false;return}
+  syncing=true;dirty=false;
+  if(!S.day)S.day=today();
+  const body={pin:PIN,batch:{id:S.bid,day:S.day,emp:S.emp||'',decl:parseInt(S.decl)||0,codes:S.items}};
+  $('sync').textContent='جاري الحفظ…';
+  try{const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)}).then(x=>x.json());
+    if(r.ok){$('sync').textContent='✓ محفوظ في السجل '+hm(Date.now());loadLog()}
+    else if(r.error==='pin'){$('sync').textContent='الرمز غلط، ادخل من جديد';logout()}
+    else $('sync').textContent='ما تحفظش، بنعاود نحاول';}
+  catch(e){$('sync').textContent='ما فيش نت؟ البيانات محفوظة على الموبايل وبتنرفع لما يرجع النت';dirty=true;setTimeout(()=>{if(dirty)pushSync()},30000)}
+  syncing=false;if(dirty&&!syncT)pushSync();
+}
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const hm=t=>{const d=new Date(t);return pad(d.getHours())+':'+pad(d.getMinutes())+':'+pad(d.getSeconds())};
+$('emp').value=S.emp;$('decl').value=S.decl;
+
+function render(){
+  const d=parseInt(S.decl)||0,n=S.items.length,diff=n-d;
+  $('mDecl').textContent=d;$('mScan').textContent=n;$('mDiff').textContent=diff>0?'+'+diff:diff;
+  $('barI').style.width=d?Math.min(100,n/d*100)+'%':'0';
+  const st=$('status');st.className='';
+  if(!d&&!n)st.textContent='اكتب عدد الطلبيات وابدا التصوير';
+  else if(!d){st.textContent='اكتب كم طلبية جهزت';}
+  else if(diff===0){st.className='ok';st.textContent='✓ مطابق: '+n+' من '+d;}
+  else if(diff<0){st.className=n?'bad':'';st.textContent='ناقص '+(-diff)+' بوليصة';}
+  else{st.className='bad';st.textContent='زايد '+diff+' عن العدد المكتوب';}
+  $('list').innerHTML=n?S.items.map((it,i)=>`<div class="row"><span class="num">${i+1}</span><div><div class="code">${esc(it.code)}</div><div class="t">${hm(it.t)}${it.m?' · يدوي':''}</div></div><button class="x" data-i="${i}" aria-label="حذف">×</button></div>`).join(''):'<p class="t">ما فيش أكواد لسه.</p>';
+}
+$('list').addEventListener('click',e=>{const b=e.target.closest('.x');if(!b)return;ask('تمسح الكود '+S.items[+b.dataset.i].code+'؟',()=>{S.items.splice(+b.dataset.i,1);save();render()})});
+$('emp').addEventListener('input',e=>{S.emp=e.target.value;save()});
+$('decl').addEventListener('input',e=>{S.decl=e.target.value;save();render()});
+
+let toastT;
+function note(t){const m=$('msg');m.textContent=t;clearTimeout(toastT);toastT=setTimeout(()=>m.textContent='',6000)}
+function add(code,manual){
+  code=String(code).trim();if(!code)return 'empty';
+  if(S.items.some(x=>x.code===code))return 'dup';
+  S.items.push({code,t:Date.now(),m:!!manual});save();render();return 'ok';
+}
+function ask(t,yes){$('dlgT').textContent=t;$('dlg').hidden=false;$('dlgY').onclick=()=>{$('dlg').hidden=true;yes()};$('dlgN').onclick=()=>{$('dlg').hidden=true}}
+
+/* decoding */
+let det=null;
+try{if('BarcodeDetector' in window)det=new BarcodeDetector()}catch(e){det=null}
+function loadImg(file){return new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>res({im,u});im.onerror=rej;im.src=u})}
+function toCanvas(im,max){const s=Math.min(1,max/Math.max(im.naturalWidth,im.naturalHeight));const c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*s);c.height=Math.round(im.naturalHeight*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);return c}
+function zx(c){
+  if(!window.ZXing)return null;
+  const h=new Map();h.set(ZXing.DecodeHintType.TRY_HARDER,true);
+  const r=new ZXing.MultiFormatReader();r.setHints(h);
+  try{const src=new ZXing.HTMLCanvasElementLuminanceSource(c);return r.decode(new ZXing.BinaryBitmap(new ZXing.HybridBinarizer(src))).getText()}catch(e){}
+  try{const src=new ZXing.HTMLCanvasElementLuminanceSource(c).rotateCounterClockwise();return r.decode(new ZXing.BinaryBitmap(new ZXing.HybridBinarizer(src))).getText()}catch(e){}
+  return null;
+}
+async function decode(file){
+  const {im,u}=await loadImg(file);let codes=[];
+  if(det){try{const r=await det.detect(im);codes=r.map(x=>x.rawValue).filter(Boolean)}catch(e){}}
+  if(!codes.length){for(const m of [1600,1000,2400]){const t=zx(toCanvas(im,m));if(t){codes=[t];break}}}
+  return {codes:[...new Set(codes)],u};
+}
+async function handle(files){
+  files=[...files];if(!files.length)return;
+  let ok=0,dup=0,fail=0;
+  for(let i=0;i<files.length;i++){
+    $('busy').textContent='جاري القراءة '+(i+1)+' من '+files.length+'…';
+    try{
+      const {codes,u}=await decode(files[i]);
+      if(!codes.length){fail++;addFail(u);continue}
+      URL.revokeObjectURL(u);
+      for(const c of codes){const r=add(c);if(r==='ok')ok++;else if(r==='dup')dup++}
+    }catch(e){fail++}
+  }
+  $('busy').textContent='';
+  const parts=[];if(ok)parts.push('انقرا '+ok);if(dup)parts.push(dup+' مكرر ما تحسبش');if(fail)parts.push(fail+' صورة ما انقراتش');
+  note(parts.join(' · '));
+}
+function addFail(u){
+  const d=document.createElement('div');d.className='fail';
+  d.innerHTML=`<img alt="صورة ما انقراتش"><div class="in"><span class="t">ما انقراتش. صوّرها أقرب وبإضاءة أحسن، أو اكتب الكود:</span><div style="display:flex;gap:6px"><input type="text" dir="ltr" placeholder="الكود"><button class="btn" style="background:var(--navy);color:#fff;min-height:48px">حفظ</button></div></div><button class="x" aria-label="إغلاق">×</button>`;
+  d.querySelector('img').src=u;
+  const close=()=>{URL.revokeObjectURL(u);d.remove()};
+  d.querySelector('.in .btn').onclick=()=>{const v=d.querySelector('input').value;const r=add(v,true);if(r==='ok')close();else note(r==='dup'?'الكود هذا موجود':'اكتب الكود')};
+  d.querySelector('.x').onclick=close;
+  $('fails').appendChild(d);
+}
+$('camBtn').onclick=()=>$('cam').click();
+$('galBtn').onclick=()=>$('gal').click();
+$('cam').onchange=e=>{handle(e.target.files);e.target.value=''};
+$('gal').onchange=e=>{handle(e.target.files);e.target.value=''};
+$('manBtn').onclick=()=>{const r=add($('man').value,true);if(r==='ok')$('man').value='';else note(r==='dup'?'الكود هذا موجود':'اكتب الكود')};
+$('man').addEventListener('keydown',e=>{if(e.key==='Enter')$('manBtn').click()});
+
+/* export */
+function rows(){
+  const d=parseInt(S.decl)||0,n=S.items.length;
+  return {head:[['تقرير تأكيد تجهيز الطلبيات - MDM'],['التاريخ',today()],['الموظف',S.emp||'-'],['العدد المكتوب',d],['العدد المقروء',n],['الفرق',n-d],['الحالة',d===n?'مطابق':(n<d?'ناقص '+(d-n):'زايد '+(n-d))],[]],
+    table:[['#','كود البوليصة','وقت القراءة','طريقة الإدخال'],...S.items.map((x,i)=>[i+1,x.code,hm(x.t),x.m?'يدوي':'كاميرا'])]};
+}
+function buildXlsx(){
+  const r=rows();const ws=XLSX.utils.aoa_to_sheet([...r.head,...r.table]);
+  ws['!cols']=[{wch:16},{wch:28},{wch:14},{wch:14}];
+  const wb=XLSX.utils.book_new();wb.Workbook={Views:[{RTL:true}]};XLSX.utils.book_append_sheet(wb,ws,'التجهيز');
+  return new Blob([XLSX.write(wb,{bookType:'xlsx',type:'array'})],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+}
+$('xlsBtn').onclick=async()=>{
+  if(!S.items.length){note('ما فيش أكواد للتصدير');return}
+  if(!window.XLSX){note('مكتبة Excel ما تحمّلتش، استخدم نسخ الجدول');return}
+  const name='تجهيز '+today()+(S.emp?' '+S.emp.replace(/[^\p{L}\p{N} _-]/gu,''):'')+'.xlsx';
+  const blob=buildXlsx();const file=new File([blob],name,{type:blob.type});
+  if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:name});note('تم');return}catch(e){if(e.name==='AbortError')return}}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+  note('تم تنزيل الملف، ابعته على الواتساب');
+};
+$('copyBtn').onclick=async()=>{
+  const r=rows();const txt=[...r.head.filter(x=>x.length),...r.table].map(x=>x.join('\t')).join('\n');
+  try{await navigator.clipboard.writeText(txt);note('تم النسخ، الصقه في Excel أو الواتساب')}catch(e){note('النسخ مش متاح هنا')}
+};
+$('newBtn').onclick=()=>ask('تبدا دفعة جديدة؟ الدفعة الحالية تبقى محفوظة في السجل.',async()=>{clearTimeout(syncT);if(dirty)await pushSync();S={emp:S.emp,decl:'',items:[],bid:newId(),day:null};try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){};$('decl').value='';$('fails').innerHTML='';$('sync').textContent='';render()});
+render();
+
+/* today's log */
+async function loadLog(){
+  if(!API||!PIN)return;
+  try{const r=await api({action:'today',pin:PIN,day:today()});
+    if(!r.ok){if(r.error==='pin')logout();return}
+    const L=r.batches;
+    if(!L.length){$('log').innerHTML='<p class="t">ما فيش دفعات محفوظة اليوم.</p>';return}
+    let td=0,ts=0;
+    const html=L.slice().reverse().map(b=>{td+=b.decl||0;ts+=b.scanned||0;const ok=b.diff===0;
+      return `<div class="bt"><div><b>${esc(b.emp||'بدون اسم')}</b><div class="t">${esc(b.time)} · مكتوب ${esc(b.decl)} · مقروء ${esc(b.scanned)}</div></div><span class="pill" style="background:${ok?'var(--ok)':'var(--red)'}">${ok?'مطابق':(b.diff<0?'ناقص '+(-b.diff):'زايد '+b.diff)}</span></div>`}).join('');
+    $('log').innerHTML=`<p style="margin:0 0 6px;font-weight:700">المجموع: ${td} مكتوب · ${ts} مقروء</p>`+html;
+  }catch(e){$('log').innerHTML='<p class="t">ما قدرناش نقرا السجل، تأكد من النت.</p>'}
+}
+function logout(){PIN='';try{localStorage.removeItem('mdm-pin')}catch(e){};showPin()}
+function showPin(){$('pinCard').hidden=false;$('app').hidden=true}
+async function tryPin(v){
+  $('pinMsg').textContent='جاري التحقق…';
+  try{const r=await api({action:'ping',pin:v});
+    if(r.ok){PIN=v;try{localStorage.setItem('mdm-pin',v)}catch(e){};$('pinCard').hidden=true;$('app').hidden=false;$('pinMsg').textContent='';loadLog();if(S.items.length||S.decl)queueSync()}
+    else $('pinMsg').textContent='الرمز غلط';
+  }catch(e){$('pinMsg').textContent='ما قدرناش نتصل، تأكد من النت'}
+}
+$('pinBtn').onclick=()=>tryPin($('pin').value.trim());
+$('pin').addEventListener('keydown',e=>{if(e.key==='Enter')$('pinBtn').click()});
+if(!API){$('log').innerHTML='<p class="t">الصفحة مش مربوطة بالشيت لسه.</p>'}
+else if(!PIN)showPin();
+else{loadLog();if(S.items.length||S.decl)queueSync()}
+setInterval(loadLog,60000);
+}
+</script>
+</body>
+</html>
