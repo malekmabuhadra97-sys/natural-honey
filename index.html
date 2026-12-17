@@ -213,10 +213,8 @@ async function loadPending(){
   if(!PIN)return;
   try{const r=await api({action:'pending',pin:PIN});
     if(!r.ok){if(r.error==='pin')logout();return}
-    // المشرف صفّر المنظومة: السيرفر فاضي تمامًا، فنمسح اللي على الموبايل باش ما يرجعش يترفع
-    if(!r.pending.length&&!r.done.length&&S.items.length&&S.synced!==false){
-      clearTimeout(syncT);dirty=false;S={emp:'',items:[],bid:newId(),day:null,base:[],synced:false};$('fails').innerHTML='';$('sync').textContent='';
-    }
+    // المشرف صفّر المنظومة: نمسح اللي على الموبايل باش ما يرجعش يترفع
+    if(r.epoch){if(S.epoch&&S.epoch!==r.epoch)resetLocal(r.epoch);else if(!S.epoch){S.epoch=r.epoch;store()}}
     fileOf={};r.pending.forEach(p=>fileOf[p[0]]=p[1]);
     doneBefore=new Set(r.done);
     const got=new Set(S.items.map(x=>x.code)),base=new Set(S.base);
@@ -226,6 +224,12 @@ async function loadPending(){
     loaded=true;store();render();
   }catch(e){if(!loaded)$('status').textContent='ما قدرناش نجيب الملفات، تأكد من النت'}
 }
+function resetLocal(ep){
+  clearTimeout(syncT);dirty=false;
+  S={emp:'',items:[],bid:newId(),day:null,base:[],synced:false,epoch:ep||''};store();
+  $('fails').innerHTML='';$('sync').textContent='';render();
+  note('المشرف بدا شغل جديد، الموبايل تصفّر');
+}
 let syncing=false,dirty=false,syncT;
 function queueSync(ms){dirty=true;clearTimeout(syncT);syncT=setTimeout(pushSync,ms||1500)}
 async function pushSync(){
@@ -234,11 +238,12 @@ async function pushSync(){
   if(!S.items.length){dirty=false;return true}
   syncing=true;dirty=false;let retry=0,ok=false;
   if(!S.day){S.day=today();store()}
-  const body={pin:PIN,batch:{id:S.bid,day:S.day,emp:S.emp||'',decl:S.base.length,codes:S.items}};
+  const body={pin:PIN,batch:{id:S.bid,day:S.day,emp:S.emp||'',decl:S.base.length,codes:S.items,epoch:S.epoch||''}};
   $('sync').textContent='جاري الحفظ…';
   try{const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)}).then(x=>x.json());
     if(r.ok){ok=true;$('sync').textContent='✓ محفوظ '+hm(Date.now());if(!S.synced){S.synced=true;store()}}
     else if(r.error==='pin'){$('sync').textContent='الرمز غلط، ادخل من جديد';logout()}
+    else if(r.error==='reset'){syncing=false;resetLocal(r.epoch);loadPending();return false}
     else{$('sync').textContent='ما تحفظش، بنعاود نحاول';retry=10000}
   }catch(e){$('sync').textContent='ما فيش نت؟ البيانات محفوظة على الموبايل وبتنرفع لما يرجع النت';retry=30000}
   syncing=false;
@@ -338,7 +343,7 @@ async function rollDay(){
     clearTimeout(syncT);
     if(!(await pushSync()))return;
   }
-  S={emp:'',items:[],bid:newId(),day:null,base:[],synced:false};store();$('fails').innerHTML='';loaded=false;render();
+  S={emp:'',items:[],bid:newId(),day:null,base:[],synced:false,epoch:S.epoch||''};store();$('fails').innerHTML='';loaded=false;render();
 }
 
 /* pin */
