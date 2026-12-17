@@ -80,6 +80,28 @@ summary::before{content:'▾';margin-inline-end:8px;color:var(--red)}details[ope
     <button class="btn" id="galBtn" style="background:var(--navy);color:#fff">🖼 اختار صور</button>
   </div>
   <input type="file" id="cam" accept="image/*" capture="environment" hidden>
+<style>
+#camv{position:fixed;inset:0;z-index:50;background:#000;display:flex;flex-direction:column}
+#camv video{flex:1;min-height:0;width:100%;object-fit:cover;background:#000}
+#camv .top{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 12px;color:#fff;background:rgba(0,0,0,.6);font-weight:800}
+#camv .top b{font-size:22px}
+#camv .frame{position:absolute;left:8%;right:8%;top:30%;height:22%;border:3px solid rgba(255,255,255,.85);border-radius:14px;pointer-events:none;transition:border-color .2s}
+#camRes{padding:12px;text-align:center;font-weight:800;font-size:20px;color:#fff;background:#222;min-height:56px;direction:rtl}
+#camv .bot{display:grid;grid-template-columns:1fr 2fr 1fr;gap:10px;padding:12px;background:#000}
+#shot{min-height:72px;font-size:22px}
+</style>
+<div id="camv" hidden role="dialog" aria-label="الكاميرا">
+  <div class="top"><span>تجهزت <b id="cOk">0</b> من <b id="cExp">0</b></span><span>باقية <b id="cLeft">0</b></span></div>
+  <video id="vid" playsinline muted autoplay></video>
+  <div class="frame" id="frame"></div>
+  <div id="camRes">حط الباركود داخل المربع واضغط صوّر</div>
+  <div class="bot">
+    <button class="btn" id="torch" style="background:#333;color:#fff" hidden>🔦</button>
+    <button class="btn" id="shot" style="background:var(--red);color:#fff;grid-column:2">📷 صوّر</button>
+    <button class="btn" id="camDone" style="background:#fff;color:#000">خلاص</button>
+  </div>
+</div>
+
   <input type="file" id="gal" accept="image/*" multiple hidden>
   <p id="busy" class="t" style="margin:10px 0 0"></p>
   <p id="msg" class="t" style="margin:4px 0 0;font-weight:700"></p>
@@ -255,7 +277,46 @@ function addFail(u){
   d.querySelector('.x').onclick=close;
   $('fails').appendChild(d);
 }
-$('camBtn').onclick=()=>$('cam').click();
+/* كاميرا داخل الصفحة: تبقى مفتوحة، صوّر ← ✓ ← صوّر اللي بعدها */
+let stream=null,track=null,torchOn=false,shooting=false,actx=null;
+function beep(ok){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=ok?1200:300;g.gain.value=.15;o.connect(g);g.connect(actx.destination);o.start();o.stop(actx.currentTime+(ok?.12:.35))}catch(e){}
+  if(navigator.vibrate)navigator.vibrate(ok?60:[120,60,120])}
+function camCount(){$('cOk').textContent=$('mOk').textContent;$('cExp').textContent=$('mExp').textContent;$('cLeft').textContent=$('mLeft').textContent}
+function camMsg(t,bg){const r=$('camRes');r.textContent=t;r.style.background=bg||'#222';$('frame').style.borderColor=bg||'rgba(255,255,255,.85)'}
+async function openCam(){
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){$('cam').click();return}
+  try{stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}}})}
+  catch(e){note('ما قدرناش نفتح الكاميرا داخل الصفحة، بنفتح كاميرا الموبايل');$('cam').click();return}
+  track=stream.getVideoTracks()[0];
+  try{const c=track.getCapabilities?track.getCapabilities():{};$('torch').hidden=!c.torch;if(c.focusMode&&c.focusMode.includes('continuous'))track.applyConstraints({advanced:[{focusMode:'continuous'}]}).catch(()=>{})}catch(e){}
+  $('vid').srcObject=stream;$('camv').hidden=false;document.body.style.overflow='hidden';camCount();camMsg('حط الباركود داخل المربع واضغط صوّر');
+}
+function closeCam(){if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;track=null;torchOn=false;$('camv').hidden=true;document.body.style.overflow=''}
+async function shot(){
+  if(shooting)return;const v=$('vid');if(!v.videoWidth){camMsg('الكاميرا لسه تفتح…');return}
+  shooting=true;$('shot').disabled=true;camMsg('جاري القراءة…','#444');
+  const c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;const x=c.getContext('2d');x.drawImage(v,0,0);
+  let codes=[];
+  if(window.ZXingWASM){
+    const tries=[x.getImageData(0,0,c.width,c.height)];
+    const cy=Math.round(c.height*.2),ch=Math.round(c.height*.6);tries.push(x.getImageData(0,cy,c.width,ch));
+    for(const img of tries){try{codes=(await ZXingWASM.readBarcodes(img,{tryHarder:true,maxNumberOfSymbols:4})).map(r=>r.text.trim()).filter(Boolean)}catch(e){} if(codes.length)break}
+  }
+  codes=[...new Set(codes)];
+  if(!codes.length){beep(false);camMsg('✗ ما انقراش. قرّب شوية وثبّت الموبايل وعاود','var(--red)')}
+  else{const res=codes.map(cd=>[cd,add(cd)]);const r=res[res.length-1];
+    if(r[1]==='dup'){beep(false);camMsg('↺ '+r[0]+' متصوّرة قبل شوية، صوّر اللي بعدها','var(--warn)')}
+    else if(r[1]==='ok'){beep(true);camMsg('✓ '+r[0]+' مطلوبة · صوّر اللي بعدها','var(--ok)')}
+    else{beep(false);camMsg('⚠️ '+r[0]+' '+TAG[r[1]][0],r[1]==='before'?'var(--warn)':'var(--red)')}
+    camCount();
+  }
+  $('shot').disabled=false;shooting=false;
+}
+$('camBtn').onclick=openCam;
+$('shot').onclick=shot;
+$('camDone').onclick=closeCam;
+$('torch').onclick=()=>{if(!track)return;torchOn=!torchOn;track.applyConstraints({advanced:[{torch:torchOn}]}).catch(()=>{})};
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&stream)closeCam()});
 $('galBtn').onclick=()=>$('gal').click();
 $('cam').onchange=e=>{handle(e.target.files);e.target.value=''};
 $('gal').onchange=e=>{handle(e.target.files);e.target.value=''};
