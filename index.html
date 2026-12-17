@@ -56,6 +56,15 @@ details{margin-top:12px}
 summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
 summary::before{content:'▾';margin-inline-end:8px;color:var(--red)}details[open] summary::before{content:'▴'}
 .chips{display:flex;flex-wrap:wrap;gap:6px;max-height:260px;overflow:auto;padding:4px 0}
+#leftBox{margin-top:12px;border:2px solid var(--red);border-radius:12px;overflow:hidden}
+.lhead{background:var(--red);color:#fff;font-weight:800;padding:8px 12px;display:flex;justify-content:space-between;align-items:center}
+.lhead b{font-size:20px}
+.lwrap{max-height:340px;overflow:auto}
+.ltab{width:100%;border-collapse:collapse;font-size:15px}
+.ltab th{position:sticky;top:0;background:#8f1015;color:#fff;font-weight:700;padding:6px 8px;text-align:right;border:1px solid #b3141a}
+.ltab td{padding:6px 8px;border:1px solid light-dark(#f3b9bb,#5a1f22);background:light-dark(#fdecec,#2a1214);color:light-dark(#8f1015,#ffb3b6);font-weight:700}
+.ltab td.c{direction:ltr;text-align:right;font-size:17px;font-weight:800}
+.ltab td:first-child,.ltab th:first-child{width:36px;text-align:center}
 .chip{direction:ltr;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:3px 8px;font-weight:700;font-size:14px}
 </style>
 <section class="card">
@@ -68,7 +77,10 @@ summary::before{content:'▾';margin-inline-end:8px;color:var(--red)}details[ope
   <div class="bar"><i id="barI"></i></div>
   <div id="status">جاري تحميل الملفات…</div>
   <p id="extraLine" class="t" style="margin:8px 0 0"></p>
-  <details id="leftBox"><summary>عرض البوليصات الباقية</summary><div class="chips" id="leftList"></div></details>
+  <div id="leftBox">
+    <div class="lhead">البوليصات الباقية <b id="leftN">0</b></div>
+    <div class="lwrap"><table class="ltab"><thead><tr><th>#</th><th>كود البوليصة</th><th>الحالة</th></tr></thead><tbody id="leftList"></tbody></table></div>
+  </div>
 </section>
 
 <section class="card">
@@ -179,7 +191,8 @@ function render(){
   const parts=[];if(extra)parts.push('⚠️ '+extra+' مش في الملفات');if(before)parts.push(before+' متصوّرة في دفعة قبل');
   $('extraLine').textContent=parts.join(' · ');
   $('leftBox').hidden=!left.length;
-  $('leftList').innerHTML=left.map(c=>`<span class="chip" title="${esc(fileOf[c]||'')}">${esc(c)}</span>`).join('');
+  $('leftN').textContent=left.length;
+  $('leftList').innerHTML=left.map((c,i)=>`<tr title="${esc(fileOf[c]||'')}"><td>${i+1}</td><td class="c">${esc(c)}</td><td>لم تخرج · لم تصوّر</td></tr>`).join('');
   $('list').innerHTML=S.items.length?S.items.map((it,i)=>{const k=TAG[kind(it.code)];
     return `<div class="row"><span class="tag" style="background:${k[1]}">${k[0]}</span><div><div class="code">${esc(it.code)}</div><div class="t">${hm(it.t)}${it.m?' · يدوي':''}</div></div><button class="x" data-i="${i}" aria-label="حذف">×</button></div>`}).reverse().join(''):'<p class="t">ما فيش أكواد لسه.</p>';
 }
