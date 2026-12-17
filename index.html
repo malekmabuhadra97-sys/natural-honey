@@ -163,7 +163,8 @@ const hm=t=>{const d=new Date(t);return pad(d.getHours())+':'+pad(d.getMinutes()
 const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 
 /* state: base = codes expected for this batch (from files), items = scanned */
-let S={emp:'',items:[],bid:newId(),day:null,base:[],synced:false};
+let S={emp:'',items:[],bid:newId(),day:null,base:[]};
+try{if(!localStorage.getItem(KEY))S.synced=false}catch(e){}
 try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&Array.isArray(s.items))S=Object.assign(S,s)}catch(e){}
 let PIN='';try{PIN=localStorage.getItem('nh-pin')||''}catch(e){}
 let fileOf={},doneBefore=new Set(),loaded=false;
