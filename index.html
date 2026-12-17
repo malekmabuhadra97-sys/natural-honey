@@ -131,10 +131,6 @@ summary::before{content:'▾';margin-inline-end:8px;color:var(--red)}details[ope
   <div class="step">اللي تصوّر في الدفعة هذي</div>
   <div id="fails"></div>
   <div id="list"></div>
-  <div style="display:flex;gap:8px;margin-top:12px">
-    <input type="text" id="man" placeholder="لو الكاميرا ما قرتش: اكتب الكود" dir="ltr" inputmode="numeric">
-    <button class="btn" id="manBtn" style="background:var(--navy);color:#fff;flex:none">إضافة</button>
-  </div>
 </section>
 
 <p id="sync" class="t" style="margin:0 0 14px;text-align:center"></p>
@@ -277,10 +273,9 @@ async function handle(files){
 }
 function addFail(u){
   const d=document.createElement('div');d.className='fail';
-  d.innerHTML=`<img alt="صورة ما انقراتش"><div class="in"><span class="t">ما انقراتش. صوّرها أقرب وبإضاءة أحسن، أو اكتب الكود:</span><div style="display:flex;gap:6px"><input type="text" dir="ltr" inputmode="numeric" placeholder="الكود"><button class="btn" style="background:var(--navy);color:#fff">حفظ</button></div></div><button class="x" aria-label="إغلاق">×</button>`;
+  d.innerHTML=`<img alt="صورة ما انقراتش"><div class="in"><span class="t" style="font-weight:700">ما انقراتش. عاود صوّرها أقرب وبإضاءة أحسن.</span></div><button class="x" aria-label="إغلاق">×</button>`;
   d.querySelector('img').src=u;
   const close=()=>{URL.revokeObjectURL(u);d.remove()};
-  d.querySelector('.in .btn').onclick=()=>{const r=add(d.querySelector('input').value,true);if(r==='empty')note('اكتب الكود');else if(r==='dup')note('الكود هذا موجود');else close()};
   d.querySelector('.x').onclick=close;
   $('fails').appendChild(d);
 }
@@ -325,8 +320,6 @@ $('camDone').onclick=closeCam;
 $('torch').onclick=()=>{if(!track)return;torchOn=!torchOn;track.applyConstraints({advanced:[{torch:torchOn}]}).catch(()=>{})};
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&stream)closeCam()});
 $('cam').onchange=e=>{handle(e.target.files);e.target.value=''};
-$('manBtn').onclick=()=>{const r=add($('man').value,true);if(r==='empty')note('اكتب الكود');else if(r==='dup')note('الكود هذا موجود');else{$('man').value='';note(TAG[r][0])}};
-$('man').addEventListener('keydown',e=>{if(e.key==='Enter')$('manBtn').click()});
 
 /* دفعة كل يوم: لما يتبدّل التاريخ تتقفل دفعة أمس وتبدا وحدة جديدة وحدها */
 async function rollDay(){
