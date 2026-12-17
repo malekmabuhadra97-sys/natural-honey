@@ -73,12 +73,7 @@ summary::before{content:'▾';margin-inline-end:8px;color:var(--red)}details[ope
 
 <section class="card">
   <div class="step">صوّر البوليصات</div>
-  <label for="emp">اسم الموظف</label>
-  <input type="text" id="emp" placeholder="اكتب اسمك" style="margin-bottom:14px">
-  <div class="grid2">
-    <button class="btn" id="camBtn" style="background:var(--red);color:#fff">📷 صوّر بوليصة</button>
-    <button class="btn" id="galBtn" style="background:var(--navy);color:#fff">🖼 اختار صور</button>
-  </div>
+  <button class="btn" id="camBtn" style="background:var(--red);color:#fff;width:100%;min-height:64px;font-size:20px">📷 صوّر البوليصات</button>
   <input type="file" id="cam" accept="image/*" capture="environment" hidden>
 <style>
 #camv{position:fixed;inset:0;z-index:50;background:#000;display:flex;flex-direction:column}
@@ -105,7 +100,6 @@ summary::before{content:'▾';margin-inline-end:8px;color:var(--red)}details[ope
   </div>
 </div>
 
-  <input type="file" id="gal" accept="image/*" multiple hidden>
   <p id="busy" class="t" style="margin:10px 0 0"></p>
   <p id="msg" class="t" style="margin:4px 0 0;font-weight:700"></p>
 </section>
@@ -130,13 +124,7 @@ summary::before{content:'▾';margin-inline-end:8px;color:var(--red)}details[ope
   </div>
 </section>
 
-<section class="card">
-  <div class="grid2">
-    <button class="btn" id="xlsBtn" style="background:var(--ok);color:#fff">⬇ ملف Excel</button>
-    <button class="btn" id="newBtn" style="background:transparent;color:var(--red);border:1px solid var(--red)">دفعة جديدة</button>
-  </div>
-  <p id="sync" class="t" style="margin:10px 0 0"></p>
-</section>
+<p id="sync" class="t" style="margin:0 0 14px;text-align:center"></p>
 
 </div>
 
@@ -150,7 +138,6 @@ summary::before{content:'▾';margin-inline-end:8px;color:var(--red)}details[ope
 
 <script src="config.js?v=3"></script>
 <script src="https://cdn.jsdelivr.net/npm/zxing-wasm@3.1.8/dist/iife/reader/index.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -169,7 +156,6 @@ let PIN='';try{PIN=localStorage.getItem('nh-pin')||''}catch(e){}
 let fileOf={},doneBefore=new Set(),loaded=false;
 const store=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const save=()=>{store();queueSync()};
-$('emp').value=S.emp;
 
 function kind(code){
   if(S.base.includes(code))return 'ok';
@@ -198,7 +184,6 @@ function render(){
     return `<div class="row"><span class="tag" style="background:${k[1]}">${k[0]}</span><div><div class="code">${esc(it.code)}</div><div class="t">${hm(it.t)}${it.m?' · يدوي':''}</div></div><button class="x" data-i="${i}" aria-label="حذف">×</button></div>`}).reverse().join(''):'<p class="t">ما فيش أكواد لسه.</p>';
 }
 $('list').addEventListener('click',e=>{const b=e.target.closest('.x');if(!b)return;const i=+b.dataset.i;ask('تمسح الكود '+S.items[i].code+'؟',()=>{S.items.splice(i,1);save();render()})});
-$('emp').addEventListener('input',e=>{S.emp=e.target.value;save()});
 
 let toastT;
 function note(t){$('msg').textContent=t;clearTimeout(toastT);toastT=setTimeout(()=>$('msg').textContent='',7000)}
@@ -320,46 +305,30 @@ $('shot').onclick=shot;
 $('camDone').onclick=closeCam;
 $('torch').onclick=()=>{if(!track)return;torchOn=!torchOn;track.applyConstraints({advanced:[{torch:torchOn}]}).catch(()=>{})};
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&stream)closeCam()});
-$('galBtn').onclick=()=>$('gal').click();
 $('cam').onchange=e=>{handle(e.target.files);e.target.value=''};
-$('gal').onchange=e=>{handle(e.target.files);e.target.value=''};
 $('manBtn').onclick=()=>{const r=add($('man').value,true);if(r==='empty')note('اكتب الكود');else if(r==='dup')note('الكود هذا موجود');else{$('man').value='';note(TAG[r][0])}};
 $('man').addEventListener('keydown',e=>{if(e.key==='Enter')$('manBtn').click()});
 
-/* export */
-$('xlsBtn').onclick=async()=>{
-  if(!window.XLSX){note('مكتبة Excel ما تحمّلتش');return}
-  const got=new Set(S.items.map(x=>x.code)),left=S.base.filter(c=>!got.has(c));
-  const ok=S.items.filter(x=>kind(x.code)==='ok').length;
-  const head=[['تقرير تجهيز الطلبيات'],['التاريخ',today()],['الموظف',S.emp||'-'],['المفترض خروجها',S.base.length],['تجهزت',ok],['باقية',left.length],[]];
-  const t1=[['#','كود البوليصة','الحالة','وقت القراءة','الطريقة'],...S.items.map((x,i)=>[i+1,x.code,TAG[kind(x.code)][0],hm(x.t),x.m?'يدوي':'كاميرا'])];
-  const ws=XLSX.utils.aoa_to_sheet([...head,...t1]);ws['!cols']=[{wch:16},{wch:18},{wch:16},{wch:12},{wch:10}];
-  const ws2=XLSX.utils.aoa_to_sheet([['البوليصات الباقية','الملف'],...left.map(c=>[c,fileOf[c]||''])]);ws2['!cols']=[{wch:18},{wch:40}];
-  const wb=XLSX.utils.book_new();wb.Workbook={Views:[{RTL:true}]};XLSX.utils.book_append_sheet(wb,ws,'التجهيز');XLSX.utils.book_append_sheet(wb,ws2,'الباقي');
-  const name='تجهيز '+today()+(S.emp?' '+S.emp.replace(/[^\p{L}\p{N} _-]/gu,''):'')+'.xlsx';
-  const blob=new Blob([XLSX.write(wb,{bookType:'xlsx',type:'array'})],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
-  const file=new File([blob],name,{type:blob.type});
-  if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:name});return}catch(e){if(e.name==='AbortError')return}}
-  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
-};
-$('newBtn').onclick=()=>ask('تبدا دفعة جديدة؟ الدفعة الحالية محفوظة، والباقي يتحوّل للدفعة الجديدة.',async()=>{
-  clearTimeout(syncT);if(S.items.length)await pushSync();
-  S={emp:S.emp,items:[],bid:newId(),day:null,base:[]};store();$('fails').innerHTML='';$('sync').textContent='';loaded=false;render();await loadPending();
-});
+/* دفعة كل يوم: لما يتبدّل التاريخ تتقفل دفعة أمس وتبدا وحدة جديدة وحدها */
+async function rollDay(){
+  if(!S.day||S.day===today())return;
+  clearTimeout(syncT);if(S.items.length&&PIN)await pushSync();
+  S={emp:'',items:[],bid:newId(),day:null,base:[]};store();$('fails').innerHTML='';loaded=false;render();
+}
 
 /* pin */
 function logout(){PIN='';try{localStorage.removeItem('nh-pin')}catch(e){};$('pinCard').hidden=false;$('app').hidden=true}
 async function tryPin(v){
   $('pinMsg').textContent='جاري التحقق…';
   try{const r=await api({action:'ping',pin:v});
-    if(r.ok){PIN=v;try{localStorage.setItem('nh-pin',v)}catch(e){};$('pinCard').hidden=true;$('app').hidden=false;$('pinMsg').textContent='';await loadPending();if(S.items.length)queueSync()}
+    if(r.ok){PIN=v;try{localStorage.setItem('nh-pin',v)}catch(e){};$('pinCard').hidden=true;$('app').hidden=false;$('pinMsg').textContent='';await rollDay();await loadPending();if(S.items.length)queueSync()}
     else $('pinMsg').textContent='الرمز غلط';
   }catch(e){$('pinMsg').textContent='ما قدرناش نتصل، تأكد من النت'}
 }
 $('pinBtn').onclick=()=>tryPin($('pin').value.trim());
 $('pin').addEventListener('keydown',e=>{if(e.key==='Enter')$('pinBtn').click()});
 render();
-if(!PIN)logout();else{loadPending();if(S.items.length)queueSync()}
+if(!PIN)logout();else{rollDay().then(loadPending).then(()=>{if(S.items.length)queueSync()})}
 setInterval(loadPending,60000);
 }
 </script>
