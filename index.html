@@ -163,7 +163,7 @@ const hm=t=>{const d=new Date(t);return pad(d.getHours())+':'+pad(d.getMinutes()
 const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 
 /* state: base = codes expected for this batch (from files), items = scanned */
-let S={emp:'',items:[],bid:newId(),day:null,base:[]};
+let S={emp:'',items:[],bid:newId(),day:null,base:[],synced:false};
 try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&Array.isArray(s.items))S=Object.assign(S,s)}catch(e){}
 let PIN='';try{PIN=localStorage.getItem('nh-pin')||''}catch(e){}
 let fileOf={},doneBefore=new Set(),loaded=false;
@@ -214,6 +214,10 @@ async function loadPending(){
   if(!PIN)return;
   try{const r=await api({action:'pending',pin:PIN});
     if(!r.ok){if(r.error==='pin')logout();return}
+    // المشرف صفّر المنظومة: السيرفر فاضي تمامًا، فنمسح اللي على الموبايل باش ما يرجعش يترفع
+    if(!r.pending.length&&!r.done.length&&S.items.length&&S.synced!==false){
+      clearTimeout(syncT);dirty=false;S={emp:'',items:[],bid:newId(),day:null,base:[],synced:false};$('fails').innerHTML='';$('sync').textContent='';
+    }
     fileOf={};r.pending.forEach(p=>fileOf[p[0]]=p[1]);
     doneBefore=new Set(r.done);
     const got=new Set(S.items.map(x=>x.code)),base=new Set(S.base);
@@ -234,7 +238,7 @@ async function pushSync(){
   const body={pin:PIN,batch:{id:S.bid,day:S.day,emp:S.emp||'',decl:S.base.length,codes:S.items}};
   $('sync').textContent='جاري الحفظ…';
   try{const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)}).then(x=>x.json());
-    if(r.ok)$('sync').textContent='✓ محفوظ '+hm(Date.now());
+    if(r.ok){$('sync').textContent='✓ محفوظ '+hm(Date.now());if(!S.synced){S.synced=true;store()}}
     else if(r.error==='pin'){$('sync').textContent='الرمز غلط، ادخل من جديد';logout()}
     else{$('sync').textContent='ما تحفظش، بنعاود نحاول';retry=10000}
   }catch(e){$('sync').textContent='ما فيش نت؟ البيانات محفوظة على الموبايل وبتنرفع لما يرجع النت';retry=30000}
@@ -327,7 +331,7 @@ $('man').addEventListener('keydown',e=>{if(e.key==='Enter')$('manBtn').click()})
 async function rollDay(){
   if(!S.day||S.day===today())return;
   clearTimeout(syncT);if(S.items.length&&PIN)await pushSync();
-  S={emp:'',items:[],bid:newId(),day:null,base:[]};store();$('fails').innerHTML='';loaded=false;render();
+  S={emp:'',items:[],bid:newId(),day:null,base:[],synced:false};store();$('fails').innerHTML='';loaded=false;render();
 }
 
 /* pin */
