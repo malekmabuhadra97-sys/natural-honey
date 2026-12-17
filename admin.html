@@ -106,9 +106,29 @@ td.c{direction:ltr;text-align:right;font-weight:800}
 .scroll{overflow-x:auto;max-height:520px;overflow-y:auto}
 .del{min-height:36px;border:1px solid var(--red);color:var(--red);background:transparent;border-radius:8px;padding:2px 10px;cursor:pointer;font-weight:700}
 @media(max-width:600px){table{font-size:13px}}
+.rk{background:var(--navy);color:#fff;border-radius:10px;padding:6px 12px;font-weight:700}.rk b{font-size:20px;margin-inline-start:6px}
+table.rep tr.y td{background:light-dark(#e8f6ee,#10291c)}table.rep tr.n td{background:light-dark(#fdecec,#2a1214)}
+table.rep tr.y td:nth-child(4){color:var(--ok)}table.rep tr.n td:nth-child(4){color:var(--red)}
+#printArea{display:none}
+@media print{
+  body>*:not(#printArea){display:none!important}
+  #printArea{display:block;color:#000;font:12pt/1.4 Tajawal,sans-serif}
+  #printArea h1{font-size:18pt;margin:0 0 4pt;border-bottom:3pt solid #d71920;padding-bottom:4pt}
+  #printArea .sum{font-size:12pt;margin:6pt 0 10pt}
+  #printArea table{width:100%;border-collapse:collapse}
+  #printArea th,#printArea td{border:1px solid #999;padding:4pt 6pt;text-align:right}
+  #printArea th{background:#13254a;color:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  #printArea tr.n td{background:#fdecec;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  #printArea tr.n td:nth-child(4){color:#d71920;font-weight:700}
+  #printArea tr.y td:nth-child(4){color:#1a8f4c;font-weight:700}
+  #printArea td.c{direction:ltr;font-weight:700}
+  #printArea .foot{font-size:9pt;color:#555;margin-top:8pt}
+  thead{display:table-header-group}tr{break-inside:avoid}
+}
 </style>
 <section class="card">
   <div class="tabs" role="tablist">
+    <button role="tab" data-t="rep" aria-selected="false">📋 كشف يوم</button>
     <button role="tab" data-t="left" aria-selected="true">باقية</button>
     <button role="tab" data-t="extra" aria-selected="false">زايدة</button>
     <button role="tab" data-t="files" aria-selected="false">الملفات</button>
@@ -131,6 +151,7 @@ td.c{direction:ltr;text-align:right;font-weight:800}
 </div>
 </main>
 
+<div id="printArea"></div>
 <script src="config.js?v=3"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/zxing-wasm@3.1.8/dist/iife/reader/index.js"></script>
@@ -169,7 +190,7 @@ function show(){
 }
 function renderTab(){
   document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===tab));
-  $('dayPick').hidden=tab!=='day';
+  $('dayPick').hidden=tab!=='day'&&tab!=='rep';
   if(!D){$('tab').innerHTML='';return}
   let h='';
   if(tab==='left')h=D.pending.length?`<table><thead><tr><th>#</th><th>كود البوليصة</th><th>الملف</th><th>تاريخ الرفع</th></tr></thead><tbody>${D.pending.map((p,i)=>`<tr><td>${i+1}</td><td class="c">${esc(p.code)}</td><td>${esc(p.file)}</td><td>${esc(p.up)}</td></tr>`).join('')}</tbody></table>`:'<p>✓ ما فيش بوليصات باقية.</p>';
@@ -178,10 +199,46 @@ function renderTab(){
   if(tab==='day'){const B=D.batches;const tot=B.reduce((a,b)=>a+b.scanned,0);
     h=B.length?`<p style="margin-top:0;font-weight:700">المجموع يوم ${esc(D.day)}: ${tot} بوليصة</p><table><thead><tr><th>الموظف</th><th>آخر تحديث</th><th>صوّر</th><th>المفترض وقت البدء</th></tr></thead><tbody>${B.map(b=>`<tr><td>${esc(b.emp||'بدون اسم')}</td><td>${esc(b.time)}</td><td><b>${b.scanned}</b></td><td>${b.decl}</td></tr>`).join('')}</tbody></table>`:'<p>ما فيش دفعات في اليوم هذا.</p>'}
   if(tab==='done')h=D.done.length?`<table><thead><tr><th>كود البوليصة</th><th>الملف</th><th>الموظف</th><th>التاريخ</th><th>الوقت</th></tr></thead><tbody>${D.done.slice().reverse().map(p=>`<tr><td class="c">${esc(p.code)}</td><td>${esc(p.file)}</td><td>${esc(p.emp)}</td><td>${esc(p.day)}</td><td>${esc(p.time)}</td></tr>`).join('')}</tbody></table>`:'<p>ما تجهز شي لسه.</p>';
+  if(tab==='rep'){const R=report();
+    h=`<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px"><span class="rk">الإجمالي <b>${R.rows.length}</b></span><span class="rk" style="background:var(--ok)">تم التصوير <b>${R.ok}</b></span><span class="rk" style="background:var(--red)">لم يتم التصوير <b>${R.rows.length-R.ok}</b></span></div>`+
+      (R.rows.length?`<table class="rep"><thead><tr><th>#</th><th>كود البوليصة</th><th>الملف</th><th>الحالة</th><th>وقت التصوير</th></tr></thead><tbody>${R.rows.map((r,i)=>`<tr class="${r.ok?'y':'n'}"><td>${i+1}</td><td class="c">${esc(r.code)}</td><td>${esc(r.file)}</td><td><b>${r.ok?'✓ تم التصوير':'✗ لم يتم التصوير'}</b></td><td>${r.ok?esc((r.day!==R.day?r.day+' ':'')+r.time):'—'}</td></tr>`).join('')}</tbody></table>
+      <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="repPrint" style="background:var(--navy);color:#fff">🖨 طباعة الكشف / PDF</button><button class="btn" id="repXls" style="background:var(--ok);color:#fff">⬇ الكشف Excel</button></div>`
+      :`<p>ما فيش ملفات انرفعت يوم ${esc(R.day)}. اختار يوم ثاني من التاريخ فوق.</p>`)}
   $('tab').innerHTML=h;
 }
+/* كشف يوم: كل البوليصات اللي انرفعت ملفاتها في اليوم المختار، وحالة كل وحدة */
+function report(){
+  const day=$('day').value||today();
+  const fday={};D.files.forEach(f=>{fday[f.name]=f.day});
+  const rows=[];
+  D.pending.forEach(p=>{if(p.up===day)rows.push({code:p.code,file:p.file,ok:false})});
+  D.done.forEach(p=>{if(fday[p.file]===day)rows.push({code:p.code,file:p.file,ok:true,day:p.day,time:p.time,emp:p.emp})});
+  rows.sort((a,b)=>a.ok-b.ok);
+  return {day,rows,ok:rows.filter(r=>r.ok).length};
+}
+function printReport(){
+  const R=report();
+  const w=document.getElementById('printArea');
+  w.innerHTML=`<h1>كشف طلبيات يوم ${esc(R.day)}</h1>
+  <p class="sum">الإجمالي: <b>${R.rows.length}</b> · تم التصوير: <b>${R.ok}</b> · لم يتم التصوير: <b>${R.rows.length-R.ok}</b></p>
+  <table><thead><tr><th>#</th><th>كود البوليصة</th><th>الملف</th><th>الحالة</th><th>وقت التصوير</th></tr></thead><tbody>
+  ${R.rows.map((r,i)=>`<tr class="${r.ok?'y':'n'}"><td>${i+1}</td><td class="c">${esc(r.code)}</td><td>${esc(r.file)}</td><td>${r.ok?'✓ تم التصوير':'✗ لم يتم التصوير'}</td><td>${r.ok?esc((r.day!==R.day?r.day+' ':'')+r.time):'—'}</td></tr>`).join('')}
+  </tbody></table><p class="foot">طُبع ${esc(today())} ${new Date().toLocaleTimeString('ar-LY',{hour:'2-digit',minute:'2-digit'})}</p>`;
+  const t=document.title;document.title='كشف طلبيات '+R.day;window.print();document.title=t;
+}
+function xlsReport(){
+  if(!window.XLSX)return;
+  const R=report();
+  const aoa=[['كشف طلبيات يوم',R.day],['الإجمالي',R.rows.length],['تم التصوير',R.ok],['لم يتم التصوير',R.rows.length-R.ok],[],['#','كود البوليصة','الملف','الحالة','تاريخ التصوير','وقت التصوير'],
+    ...R.rows.map((r,i)=>[i+1,r.code,r.file,r.ok?'تم التصوير':'لم يتم التصوير',r.ok?r.day:'',r.ok?r.time:''])];
+  const ws=XLSX.utils.aoa_to_sheet(aoa);ws['!cols']=[{wch:6},{wch:16},{wch:30},{wch:16},{wch:14},{wch:12}];
+  const wb=XLSX.utils.book_new();wb.Workbook={Views:[{RTL:true}]};XLSX.utils.book_append_sheet(wb,ws,'الكشف');
+  const blob=new Blob([XLSX.write(wb,{bookType:'xlsx',type:'array'})],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='كشف طلبيات '+R.day+'.xlsx';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+}
+$('tab').addEventListener('click',e=>{if(e.target.closest('#repPrint'))printReport();if(e.target.closest('#repXls'))xlsReport()});
 document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(!b)return;tab=b.dataset.t;renderTab()});
-$('day').addEventListener('change',load);
+$('day').addEventListener('change',()=>{if(tab==='rep')renderTab();load()});
 $('tab').addEventListener('click',e=>{const b=e.target.closest('.del');if(!b)return;
   ask('تحذف '+b.dataset.k+' بوليصة باقية من الملف «'+b.dataset.n+'»؟ اللي تجهز منه يبقى محفوظ.',async()=>{
     try{const r=await post({action:'removeFile',pin:PIN,id:b.dataset.id});$('upMsg').textContent=r.ok?'تم حذف '+r.removed+' بوليصة':'ما تمش الحذف';load()}catch(e){$('upMsg').textContent='ما فيش نت'}})});
