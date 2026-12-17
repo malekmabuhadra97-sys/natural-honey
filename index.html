@@ -96,9 +96,12 @@ summary::before{content:'▾';margin-inline-end:8px;color:var(--red)}details[ope
   <div class="frame" id="frame"></div>
   <div id="camRes">حط الباركود داخل المربع واضغط صوّر</div>
   <div class="bot">
-    <button class="btn" id="torch" style="background:#333;color:#fff" hidden>🔦</button>
+    <div style="display:flex;gap:6px;min-width:0">
+      <div id="cNum" aria-live="polite" title="عدد البوليصات المتصوّرة" style="flex:1;min-width:0;border-radius:12px;background:#fff;color:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1"><b style="font-size:30px;font-weight:800">0</b><span style="font-size:11px">متصوّرة</span></div>
+      <button class="btn" id="torch" style="background:#333;color:#fff;padding:0 10px" hidden>🔦</button>
+    </div>
     <button class="btn" id="shot" style="background:var(--red);color:#fff;grid-column:2">📷 صوّر</button>
-    <button class="btn" id="camDone" style="background:#fff;color:#000">خلاص</button>
+    <button class="btn" id="camDone" style="background:#fff;color:#000">انتهاء</button>
   </div>
 </div>
 
@@ -281,7 +284,7 @@ function addFail(u){
 let stream=null,track=null,torchOn=false,shooting=false,actx=null;
 function beep(ok){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=ok?1200:300;g.gain.value=.15;o.connect(g);g.connect(actx.destination);o.start();o.stop(actx.currentTime+(ok?.12:.35))}catch(e){}
   if(navigator.vibrate)navigator.vibrate(ok?60:[120,60,120])}
-function camCount(){$('cOk').textContent=$('mOk').textContent;$('cExp').textContent=$('mExp').textContent;$('cLeft').textContent=$('mLeft').textContent}
+function camCount(){$('cNum').firstElementChild.textContent=S.items.length;$('cOk').textContent=$('mOk').textContent;$('cExp').textContent=$('mExp').textContent;$('cLeft').textContent=$('mLeft').textContent}
 function camMsg(t,bg){const r=$('camRes');r.textContent=t;r.style.background=bg||'#222';$('frame').style.borderColor=bg||'rgba(255,255,255,.85)'}
 async function openCam(){
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){$('cam').click();return}
