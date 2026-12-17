@@ -165,6 +165,7 @@ const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const pad=n=>String(n).padStart(2,'0');
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
 const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const isCode=c=>!!c&&c.length<=40&&!/^[a-z][a-z0-9+.-]*:/i.test(c)&&!/\s/.test(c);
 let PIN='';try{PIN=localStorage.getItem('nh-admin-pin')||''}catch(e){}
 let D=null,tab='left',pend=null;
 $('day').value=today();
@@ -211,7 +212,7 @@ function report(){
   const fday={};D.files.forEach(f=>{fday[f.name]=f.day});
   const rows=[];
   D.pending.forEach(p=>{if(p.up===day)rows.push({code:p.code,file:p.file,ok:false})});
-  D.done.forEach(p=>{if(fday[p.file]===day)rows.push({code:p.code,file:p.file,ok:true,day:p.day,time:p.time,emp:p.emp})});
+  D.done.forEach(p=>{if((p.up||fday[p.file])===day)rows.push({code:p.code,file:p.file,ok:true,day:p.day,time:p.time,emp:p.emp})});
   rows.sort((a,b)=>a.ok-b.ok);
   return {day,rows,ok:rows.filter(r=>r.ok).length};
 }
@@ -256,7 +257,7 @@ async function readPdf(file,onPage){
     const ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);
     await page.render({canvasContext:ctx,viewport:vp}).promise;
     let got=[];
-    try{got=(await ZXingWASM.readBarcodes(ctx.getImageData(0,0,c.width,c.height),{tryHarder:true,maxNumberOfSymbols:4})).map(x=>x.text).filter(Boolean)}catch(e){}
+    try{got=(await ZXingWASM.readBarcodes(ctx.getImageData(0,0,c.width,c.height),{tryHarder:true,maxNumberOfSymbols:4})).map(x=>x.text.trim()).filter(isCode)}catch(e){}
     if(!got.length){
       // صفحة بلا باركود (زي صفحة كشف التجهيز الأولى): نتأكد إنها مش بوليصة
       const tx=(await page.getTextContent()).items.map(x=>x.str).join(' ');

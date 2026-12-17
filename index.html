@@ -157,6 +157,8 @@ const pad=n=>String(n).padStart(2,'0');
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
 const hm=t=>{const d=new Date(t);return pad(d.getHours())+':'+pad(d.getMinutes())+':'+pad(d.getSeconds())};
 const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+// نقبلو أكواد البوليصات بس: نتجاهلو روابط QR (دفع وغيره) وأي نص طويل
+const isCode=c=>!!c&&c.length<=40&&!/^[a-z][a-z0-9+.-]*:/i.test(c)&&!/\s/.test(c);
 
 /* state: base = codes expected for this batch (from files), items = scanned */
 let S={emp:'',items:[],bid:newId(),day:null,base:[]};
@@ -227,20 +229,21 @@ async function loadPending(){
 let syncing=false,dirty=false,syncT;
 function queueSync(ms){dirty=true;clearTimeout(syncT);syncT=setTimeout(pushSync,ms||1500)}
 async function pushSync(){
-  if(!PIN)return;
-  if(syncing){queueSync(2000);return}
-  if(!S.items.length){dirty=false;return}
-  syncing=true;dirty=false;let retry=0;
+  if(!PIN)return false;
+  if(syncing){queueSync(2000);return false}
+  if(!S.items.length){dirty=false;return true}
+  syncing=true;dirty=false;let retry=0,ok=false;
   if(!S.day){S.day=today();store()}
   const body={pin:PIN,batch:{id:S.bid,day:S.day,emp:S.emp||'',decl:S.base.length,codes:S.items}};
   $('sync').textContent='جاري الحفظ…';
   try{const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)}).then(x=>x.json());
-    if(r.ok){$('sync').textContent='✓ محفوظ '+hm(Date.now());if(!S.synced){S.synced=true;store()}}
+    if(r.ok){ok=true;$('sync').textContent='✓ محفوظ '+hm(Date.now());if(!S.synced){S.synced=true;store()}}
     else if(r.error==='pin'){$('sync').textContent='الرمز غلط، ادخل من جديد';logout()}
     else{$('sync').textContent='ما تحفظش، بنعاود نحاول';retry=10000}
   }catch(e){$('sync').textContent='ما فيش نت؟ البيانات محفوظة على الموبايل وبتنرفع لما يرجع النت';retry=30000}
   syncing=false;
   if(dirty)queueSync(1500);else if(retry)queueSync(retry);
+  return ok&&!dirty;
 }
 
 /* decoding (zxing-cpp عن طريق WebAssembly) */
@@ -254,7 +257,7 @@ async function decode(file){
       if(codes.length)break;
     }
   }
-  return {codes:[...new Set(codes.map(c=>c.trim()))],u};
+  return {codes:[...new Set(codes.map(c=>c.trim()).filter(isCode))],u};
 }
 async function handle(files){
   files=[...files];if(!files.length)return;
@@ -296,13 +299,17 @@ async function openCam(){
 function closeCam(){if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;track=null;torchOn=false;$('camv').hidden=true;document.body.style.overflow=''}
 async function shot(){
   if(shooting)return;const v=$('vid');if(!v.videoWidth){camMsg('الكاميرا لسه تفتح…');return}
-  shooting=true;$('shot').disabled=true;camMsg('جاري القراءة…','#444');
+  shooting=true;$('shot').disabled=true;
+  // الصوت لازم يتفتح من ضغطة الموظف نفسها (آيفون)
+  try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')actx.resume()}catch(e){}
+  if(!window.ZXingWASM){camMsg('قارئ الباركود ما تحمّلش. تأكد من النت وحدّث الصفحة','var(--red)');$('shot').disabled=false;shooting=false;return}
+  camMsg('جاري القراءة…','#444');
   const c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;const x=c.getContext('2d');x.drawImage(v,0,0);
   let codes=[];
   if(window.ZXingWASM){
     const tries=[x.getImageData(0,0,c.width,c.height)];
     const cy=Math.round(c.height*.2),ch=Math.round(c.height*.6);tries.push(x.getImageData(0,cy,c.width,ch));
-    for(const img of tries){try{codes=(await ZXingWASM.readBarcodes(img,{tryHarder:true,maxNumberOfSymbols:4})).map(r=>r.text.trim()).filter(Boolean)}catch(e){} if(codes.length)break}
+    for(const img of tries){try{codes=(await ZXingWASM.readBarcodes(img,{tryHarder:true,maxNumberOfSymbols:4})).map(r=>r.text.trim()).filter(isCode)}catch(e){} if(codes.length)break}
   }
   codes=[...new Set(codes)];
   if(!codes.length){beep(false);camMsg('✗ ما انقراش. قرّب شوية وثبّت الموبايل وعاود','var(--red)')}
@@ -318,13 +325,19 @@ $('camBtn').onclick=openCam;
 $('shot').onclick=shot;
 $('camDone').onclick=closeCam;
 $('torch').onclick=()=>{if(!track)return;torchOn=!torchOn;track.applyConstraints({advanced:[{torch:torchOn}]}).catch(()=>{})};
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&stream)closeCam()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&stream)closeCam();if(!document.hidden&&PIN)loadPending()});
 $('cam').onchange=e=>{handle(e.target.files);e.target.value=''};
 
 /* دفعة كل يوم: لما يتبدّل التاريخ تتقفل دفعة أمس وتبدا وحدة جديدة وحدها */
 async function rollDay(){
   if(!S.day||S.day===today())return;
-  clearTimeout(syncT);if(S.items.length&&PIN)await pushSync();
+  if(S.items.length){
+    // ما نقفلوش دفعة أمس إلا لما تترفع كاملة، باش ما يضيعش ولا كود لو النت طايح
+    if(!PIN)return;
+    while(syncing)await new Promise(r=>setTimeout(r,500));
+    clearTimeout(syncT);
+    if(!(await pushSync()))return;
+  }
   S={emp:'',items:[],bid:newId(),day:null,base:[],synced:false};store();$('fails').innerHTML='';loaded=false;render();
 }
 
@@ -341,7 +354,8 @@ $('pinBtn').onclick=()=>tryPin($('pin').value.trim());
 $('pin').addEventListener('keydown',e=>{if(e.key==='Enter')$('pinBtn').click()});
 render();
 if(!PIN)logout();else{rollDay().then(loadPending).then(()=>{if(S.items.length)queueSync()})}
-setInterval(loadPending,60000);
+// كل دقيقة: لو تبدّل اليوم تبدا دفعة جديدة، ولو المشرف رفع ملف جديد يطلع
+setInterval(()=>{if(PIN&&!document.hidden)rollDay().then(loadPending)},60000);
 }
 </script>
 </body>
