@@ -104,7 +104,7 @@ th,td{text-align:start;padding:8px 6px;border-bottom:1px solid var(--line);verti
 th{color:var(--mut);font-size:13px}
 td.c{direction:ltr;text-align:right;font-weight:800}
 .scroll{overflow-x:auto;max-height:520px;overflow-y:auto}
-.del{min-height:36px;border:1px solid var(--red);color:var(--red);background:transparent;border-radius:8px;padding:2px 10px;cursor:pointer;font-weight:700}
+.dscan,.del{min-height:36px;border:1px solid var(--red);color:var(--red);background:transparent;border-radius:8px;padding:2px 10px;cursor:pointer;font-weight:700}
 @media(max-width:600px){table{font-size:13px}}
 .rk{background:var(--navy);color:#fff;border-radius:10px;padding:6px 12px;font-weight:700}.rk b{font-size:20px;margin-inline-start:6px}
 table.rep tr.y td{background:light-dark(#e8f6ee,#10291c)}table.rep tr.n td{background:light-dark(#fdecec,#2a1214)}
@@ -199,11 +199,11 @@ function renderTab(){
   if(!D){$('tab').innerHTML='';return}
   let h='';
   if(tab==='left')h=D.pending.length?`<table><thead><tr><th>#</th><th>كود البوليصة</th><th>الملف</th><th>تاريخ الرفع</th></tr></thead><tbody>${D.pending.map((p,i)=>`<tr><td>${i+1}</td><td class="c">${esc(p.code)}</td><td>${esc(p.file)}</td><td>${esc(p.up)}</td></tr>`).join('')}</tbody></table>`:'<p>✓ ما فيش بوليصات باقية.</p>';
-  if(tab==='extra')h=D.extra.length?`<p class="t" style="margin-top:0">بوليصات تصوّرت وهي مش في أي ملف مرفوع.</p><table><thead><tr><th>كود البوليصة</th><th>الموظف</th><th>التاريخ</th><th>الوقت</th></tr></thead><tbody>${D.extra.map(p=>`<tr><td class="c">${esc(p.code)}</td><td>${esc(p.emp)}</td><td>${esc(p.day)}</td><td>${esc(p.time)}</td></tr>`).join('')}</tbody></table>`:'<p>✓ ما فيش بوليصات زايدة.</p>';
+  if(tab==='extra')h=D.extra.length?`<p class="t" style="margin-top:0">بوليصات تصوّرت وهي مش في أي ملف مرفوع.</p><table><thead><tr><th>كود البوليصة</th><th>الموظف</th><th>التاريخ</th><th>الوقت</th><th></th></tr></thead><tbody>${D.extra.map(p=>`<tr><td class="c">${esc(p.code)}</td><td>${esc(p.emp)}</td><td>${esc(p.day)}</td><td>${esc(p.time)}</td><td><button class="dscan" data-c="${esc(p.code)}" data-x="1">حذف</button></td></tr>`).join('')}</tbody></table>`:'<p>✓ ما فيش بوليصات زايدة.</p>';
   if(tab==='files')h=D.files.length?`<table><thead><tr><th>الملف</th><th>تاريخ الرفع</th><th>تجهز</th><th></th></tr></thead><tbody>${D.files.slice().reverse().map(f=>`<tr><td>${esc(f.name)}</td><td>${esc(f.day)} ${esc(f.time)}</td><td><b>${f.done}</b> من ${f.total}</td><td>${f.done<f.total?`<button class="del" data-id="${esc(f.id)}" data-n="${esc(f.name)}" data-k="${f.total-f.done}">حذف الباقي</button>`:'✓'}</td></tr>`).join('')}</tbody></table>`:'<p>ما فيش ملفات مرفوعة.</p>';
   if(tab==='day'){const B=D.batches;const tot=B.reduce((a,b)=>a+b.scanned,0);
     h=B.length?`<p style="margin-top:0;font-weight:700">المجموع يوم ${esc(D.day)}: ${tot} بوليصة</p><table><thead><tr><th>الموظف</th><th>آخر تحديث</th><th>صوّر</th><th>المفترض وقت البدء</th></tr></thead><tbody>${B.map(b=>`<tr><td>${esc(b.emp||'بدون اسم')}</td><td>${esc(b.time)}</td><td><b>${b.scanned}</b></td><td>${b.decl}</td></tr>`).join('')}</tbody></table>`:'<p>ما فيش دفعات في اليوم هذا.</p>'}
-  if(tab==='done')h=D.done.length?`<table><thead><tr><th>كود البوليصة</th><th>الملف</th><th>الموظف</th><th>التاريخ</th><th>الوقت</th></tr></thead><tbody>${D.done.slice().reverse().map(p=>`<tr><td class="c">${esc(p.code)}</td><td>${esc(p.file)}</td><td>${esc(p.emp)}</td><td>${esc(p.day)}</td><td>${esc(p.time)}</td></tr>`).join('')}</tbody></table>`:'<p>ما تجهز شي لسه.</p>';
+  if(tab==='done')h=D.done.length?`<table><thead><tr><th>كود البوليصة</th><th>الملف</th><th>الموظف</th><th>التاريخ</th><th>الوقت</th><th></th></tr></thead><tbody>${D.done.slice().reverse().map(p=>`<tr><td class="c">${esc(p.code)}</td><td>${esc(p.file)}</td><td>${esc(p.emp)}</td><td>${esc(p.day)}</td><td>${esc(p.time)}</td><td><button class="dscan" data-c="${esc(p.code)}">حذف</button></td></tr>`).join('')}</tbody></table>`:'<p>ما تجهز شي لسه.</p>';
   if(tab==='rep'){const R=report();
     h=`<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px"><span class="rk">الإجمالي <b>${R.rows.length}</b></span><span class="rk" style="background:var(--ok)">تم التصوير <b>${R.ok}</b></span><span class="rk" style="background:var(--red)">لم يتم التصوير <b>${R.rows.length-R.ok}</b></span>${R.rows.length?'<button class="btn" id="repPrint" style="background:var(--navy);color:#fff;margin-inline-start:auto">🖨 طباعة الكشف / PDF</button><button class="btn" id="repXls" style="background:var(--ok);color:#fff">⬇ الكشف Excel</button>':''}</div>`+
       (R.rows.length?`<table class="rep"><thead><tr><th>#</th><th>كود البوليصة</th><th>الملف</th><th>الحالة</th><th>وقت التصوير</th></tr></thead><tbody>${R.rows.map((r,i)=>`<tr class="${r.ok?'y':'n'}"><td>${i+1}</td><td class="c">${esc(r.code)}</td><td>${esc(r.file)}</td><td><b>${r.ok?'✓ تم التصوير':'✗ لم يتم التصوير'}</b></td><td>${r.ok?esc((r.day!==R.day?r.day+' ':'')+r.time):'—'}</td></tr>`).join('')}</tbody></table>`
@@ -243,6 +243,16 @@ function xlsReport(){
 $('tab').addEventListener('click',e=>{if(e.target.closest('#repPrint'))printReport();if(e.target.closest('#repXls'))xlsReport()});
 document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(!b)return;tab=b.dataset.t;renderTab()});
 $('day').addEventListener('change',()=>{if(tab==='rep')renderTab();load()});
+/* حذف تصوير بوليصة: ترجع «باقية» (أو تنشال من الزايدة)، وما ترجعش من موبايل الموظف */
+$('tab').addEventListener('click',e=>{const b=e.target.closest('.dscan');if(!b)return;
+  const c=b.dataset.c,x=b.dataset.x;
+  ask(x?'تحذف تصوير البوليصة '+c+' من الزايدة؟':'تحذف تصوير البوليصة '+c+'؟ ترجع «باقية» والموظف يعاود يصوّرها.',async()=>{
+    b.disabled=true;b.textContent='…';
+    try{const r=await post({action:'dropScan',pin:PIN,code:c});if(!r.ok)throw 0;await load()}
+    catch(err){b.disabled=false;b.textContent='حذف';alert2('ما تمش الحذف، تأكد من النت')}
+  });
+});
+function alert2(t){const m=$('pdfMsg');if(m)m.textContent=t}
 $('tab').addEventListener('click',e=>{const b=e.target.closest('.del');if(!b)return;
   ask('تحذف '+b.dataset.k+' بوليصة باقية من الملف «'+b.dataset.n+'»؟ اللي تجهز منه يبقى محفوظ.',async()=>{
     try{const r=await post({action:'removeFile',pin:PIN,id:b.dataset.id});$('upMsg').textContent=r.ok?'تم حذف '+r.removed+' بوليصة':'ما تمش الحذف';load()}catch(e){$('upMsg').textContent='ما فيش نت'}})});

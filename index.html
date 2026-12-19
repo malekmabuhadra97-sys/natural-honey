@@ -215,6 +215,8 @@ async function loadPending(){
     if(!r.ok){if(r.error==='pin')logout();return}
     // المشرف صفّر المنظومة: نمسح اللي على الموبايل باش ما يرجعش يترفع
     if(r.epoch){if(S.epoch&&S.epoch!==r.epoch)resetLocal(r.epoch);else if(!S.epoch){S.epoch=r.epoch;store()}}
+    // تصويرات مسحها الأدمن تنشال من الموبايل (إلا لو انصوّرت من جديد بعد المسح)
+    if(r.dropped){const n=S.items.length;S.items=S.items.filter(it=>{const d=r.dropped[it.code];return !(d&&d.bids.indexOf(S.bid)>=0&&it.t<=d.at)});if(S.items.length!==n)store()}
     fileOf={};r.pending.forEach(p=>fileOf[p[0]]=p[1]);
     doneBefore=new Set(r.done);
     const got=new Set(S.items.map(x=>x.code)),base=new Set(S.base);
