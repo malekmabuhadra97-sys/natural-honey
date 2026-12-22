@@ -46,6 +46,12 @@ header p{margin:0;font-size:13px;opacity:.8}
 <div id="app" hidden>
 
 <style>
+.dbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:12px}
+.dbar label{font-weight:800}
+.dbar input{min-height:44px;font-size:16px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:var(--bg);color:var(--ink)}
+.dnav,.dchip{min-height:44px;min-width:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font-weight:800;font-size:16px;cursor:pointer;padding:0 12px}
+.dchip[aria-pressed=true]{background:var(--navy);color:#fff;border-color:var(--navy)}
+.dnav:focus-visible,.dchip:focus-visible{outline:3px solid var(--red);outline-offset:2px}
 .kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;text-align:center}
 @media(max-width:600px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .kpis div{background:var(--bg);border-radius:12px;padding:12px 4px}
@@ -55,6 +61,14 @@ header p{margin:0;font-size:13px;opacity:.8}
 </style>
 <section class="card">
   <div class="step">الوضع الحالي · كل الملفات</div>
+  <div class="dbar">
+    <label for="day">اليوم</label>
+    <button class="dnav" id="dPrev" aria-label="اليوم اللي قبل">‹</button>
+    <input type="date" id="day">
+    <button class="dnav" id="dNext" aria-label="اليوم اللي بعد">›</button>
+    <button class="dchip" id="dToday">اليوم</button>
+    <button class="dchip" id="dAll" aria-pressed="false">كل الأيام</button>
+  </div>
   <div class="kpis">
     <div><b id="kTot">0</b><span>المطلوب</span></div>
     <div><b id="kDone" style="color:var(--ok)">0</b><span>تجهزت</span></div>
@@ -135,9 +149,8 @@ table.rep tr.y td:nth-child(4){color:var(--ok)}table.rep tr.n td:nth-child(4){co
     <button role="tab" data-t="day" aria-selected="false">الموظفين حسب اليوم</button>
     <button role="tab" data-t="done" aria-selected="false">تجهزت</button>
   </div>
-  <div id="dayPick" hidden style="margin-bottom:10px"><input type="date" id="day"></div>
   <div class="scroll" id="tab"></div>
-  <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="xlsBtn" style="background:var(--ok);color:#fff">⬇ تقرير Excel</button><button class="btn" id="pdfBtn" style="background:var(--navy);color:#fff">🖨 طباعة الباقي PDF</button></div>
+  <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="xlsBtn" style="background:var(--ok);color:#fff">⬇ حفظ Excel</button><button class="btn" id="pdfBtn" style="background:var(--navy);color:#fff">⬇ حفظ الكشف PDF</button></div>
   <p id="pdfMsg" style="margin:8px 0 0;font-weight:700"></p>
   <details style="margin-top:14px"><summary class="t" style="cursor:pointer">خيارات متقدمة</summary>
     <p class="t">التصفير يمسح كل الملفات والبوليصات والتصوير من المنظومة، ويصفّر موبايلات الموظفين. النسخة الاحتياطية متاع الساعة 5 الصبح تبقى على الكمبيوتر.</p>
@@ -161,6 +174,8 @@ table.rep tr.y td:nth-child(4){color:var(--ok)}table.rep tr.n td:nth-child(4){co
 <script src="https://cdn.jsdelivr.net/npm/zxing-wasm@3.1.8/dist/iife/reader/index.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -187,62 +202,105 @@ async function load(){
     D=r;show();
   }catch(e){$('kNote').textContent='ما قدرناش نوصل للشيت، تأكد من النت'}
 }
+/* اليوم المختار: '' = كل الأيام. البوليصات تتحسب على يوم رفع ملفها، والزايدة على يوم تصويرها */
+let ALL=false;
+const selDay=()=>ALL?'':($('day').value||today());
+const dayLabel=()=>ALL?'كل الأيام':selDay();
+function view(){
+  const d=selDay();if(!D)return null;
+  const fday={};D.files.forEach(f=>{fday[f.name]=f.day});
+  const upOf=p=>p.up||fday[p.file]||'';
+  if(!d)return {pending:D.pending,done:D.done,extra:D.extra,files:D.files,total:D.total};
+  const pending=D.pending.filter(p=>upOf(p)===d),done=D.done.filter(p=>upOf(p)===d);
+  return {pending,done,extra:D.extra.filter(p=>p.day===d),files:D.files.filter(f=>f.day===d),total:pending.length+done.length};
+}
 function show(){
-  $('kTot').textContent=D.total;$('kDone').textContent=D.done.length;$('kLeft').textContent=D.pending.length;$('kExtra').textContent=D.extra.length;
-  $('kBar').style.width=D.total?D.done.length/D.total*100+'%':'0';
-  $('kNote').textContent=D.total?('تجهز '+Math.round(D.done.length/D.total*100)+'% من البوليصات المرفوعة · آخر تحديث '+new Date().toLocaleTimeString('ar-LY',{hour:'2-digit',minute:'2-digit'})):'ما فيش ملفات مرفوعة لسه. ارفع أول ملف من تحت.';
+  const V=view();
+  $('kTot').textContent=V.total;$('kDone').textContent=V.done.length;$('kLeft').textContent=V.pending.length;$('kExtra').textContent=V.extra.length;
+  $('kBar').style.width=V.total?V.done.length/V.total*100+'%':'0';
+  $('dAll').setAttribute('aria-pressed',ALL);$('day').disabled=ALL;$('dPrev').disabled=ALL;$('dNext').disabled=ALL;
+  const when=ALL?'كل الأيام':('طلبيات يوم '+selDay());
+  $('kNote').textContent=V.total?(when+' · تجهز '+Math.round(V.done.length/V.total*100)+'% · آخر تحديث '+new Date().toLocaleTimeString('ar-LY',{hour:'2-digit',minute:'2-digit'})):(ALL?'ما فيش ملفات مرفوعة لسه. ارفع أول ملف من تحت.':'ما فيش ملفات انرفعت يوم '+selDay()+'. اختار يوم ثاني، أو اضغط «كل الأيام».');
   renderTab();
 }
 function renderTab(){
   document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===tab));
-  $('dayPick').hidden=tab!=='day'&&tab!=='rep';
   if(!D){$('tab').innerHTML='';return}
+  const V=view();
   let h='';
-  if(tab==='left')h=D.pending.length?`<table><thead><tr><th>#</th><th>كود البوليصة</th><th>الملف</th><th>تاريخ الرفع</th></tr></thead><tbody>${D.pending.map((p,i)=>`<tr><td>${i+1}</td><td class="c">${esc(p.code)}</td><td>${esc(p.file)}</td><td>${esc(p.up)}</td></tr>`).join('')}</tbody></table>`:'<p>✓ ما فيش بوليصات باقية.</p>';
-  if(tab==='extra')h=D.extra.length?`<p class="t" style="margin-top:0">بوليصات تصوّرت وهي مش في أي ملف مرفوع.</p><table><thead><tr><th>كود البوليصة</th><th>الموظف</th><th>التاريخ</th><th>الوقت</th><th></th></tr></thead><tbody>${D.extra.map(p=>`<tr><td class="c">${esc(p.code)}</td><td>${esc(p.emp)}</td><td>${esc(p.day)}</td><td>${esc(p.time)}</td><td><button class="dscan" data-c="${esc(p.code)}" data-x="1">حذف</button></td></tr>`).join('')}</tbody></table>`:'<p>✓ ما فيش بوليصات زايدة.</p>';
-  if(tab==='files')h=D.files.length?`<table><thead><tr><th>الملف</th><th>تاريخ الرفع</th><th>تجهز</th><th></th></tr></thead><tbody>${D.files.slice().reverse().map(f=>`<tr><td>${esc(f.name)}</td><td>${esc(f.day)} ${esc(f.time)}</td><td><b>${f.done}</b> من ${f.total}</td><td>${f.done<f.total?`<button class="del" data-id="${esc(f.id)}" data-n="${esc(f.name)}" data-k="${f.total-f.done}">حذف الباقي</button>`:'✓'}</td></tr>`).join('')}</tbody></table>`:'<p>ما فيش ملفات مرفوعة.</p>';
+  if(tab==='left')h=V.pending.length?`<table><thead><tr><th>#</th><th>كود البوليصة</th><th>الملف</th><th>تاريخ الرفع</th></tr></thead><tbody>${V.pending.map((p,i)=>`<tr><td>${i+1}</td><td class="c">${esc(p.code)}</td><td>${esc(p.file)}</td><td>${esc(p.up)}</td></tr>`).join('')}</tbody></table>`:'<p>✓ ما فيش بوليصات باقية.</p>';
+  if(tab==='extra')h=V.extra.length?`<p class="t" style="margin-top:0">بوليصات تصوّرت وهي مش في أي ملف مرفوع.</p><table><thead><tr><th>كود البوليصة</th><th>الموظف</th><th>التاريخ</th><th>الوقت</th><th></th></tr></thead><tbody>${V.extra.map(p=>`<tr><td class="c">${esc(p.code)}</td><td>${esc(p.emp)}</td><td>${esc(p.day)}</td><td>${esc(p.time)}</td><td><button class="dscan" data-c="${esc(p.code)}" data-x="1">حذف</button></td></tr>`).join('')}</tbody></table>`:'<p>✓ ما فيش بوليصات زايدة.</p>';
+  if(tab==='files')h=V.files.length?`<table><thead><tr><th>الملف</th><th>تاريخ الرفع</th><th>تجهز</th><th></th></tr></thead><tbody>${V.files.slice().reverse().map(f=>`<tr><td>${esc(f.name)}</td><td>${esc(f.day)} ${esc(f.time)}</td><td><b>${f.done}</b> من ${f.total}</td><td>${f.done<f.total?`<button class="del" data-id="${esc(f.id)}" data-n="${esc(f.name)}" data-k="${f.total-f.done}">حذف الباقي</button>`:'✓'}</td></tr>`).join('')}</tbody></table>`:'<p>ما فيش ملفات مرفوعة.</p>';
   if(tab==='day'){const B=D.batches;const tot=B.reduce((a,b)=>a+b.scanned,0);
-    h=B.length?`<p style="margin-top:0;font-weight:700">المجموع يوم ${esc(D.day)}: ${tot} بوليصة</p><table><thead><tr><th>الموظف</th><th>آخر تحديث</th><th>صوّر</th><th>المفترض وقت البدء</th></tr></thead><tbody>${B.map(b=>`<tr><td>${esc(b.emp||'بدون اسم')}</td><td>${esc(b.time)}</td><td><b>${b.scanned}</b></td><td>${b.decl}</td></tr>`).join('')}</tbody></table>`:'<p>ما فيش دفعات في اليوم هذا.</p>'}
-  if(tab==='done')h=D.done.length?`<table><thead><tr><th>كود البوليصة</th><th>الملف</th><th>الموظف</th><th>التاريخ</th><th>الوقت</th><th></th></tr></thead><tbody>${D.done.slice().reverse().map(p=>`<tr><td class="c">${esc(p.code)}</td><td>${esc(p.file)}</td><td>${esc(p.emp)}</td><td>${esc(p.day)}</td><td>${esc(p.time)}</td><td><button class="dscan" data-c="${esc(p.code)}">حذف</button></td></tr>`).join('')}</tbody></table>`:'<p>ما تجهز شي لسه.</p>';
+    if(ALL)h='<p>الموظفين يتعرضوا يوم بيوم: اختار يوم من فوق.</p>';else h=B.length?`<p style="margin-top:0;font-weight:700">المجموع يوم ${esc(D.day)}: ${tot} بوليصة</p><table><thead><tr><th>الموظف</th><th>آخر تحديث</th><th>صوّر</th><th>المفترض وقت البدء</th></tr></thead><tbody>${B.map(b=>`<tr><td>${esc(b.emp||'بدون اسم')}</td><td>${esc(b.time)}</td><td><b>${b.scanned}</b></td><td>${b.decl}</td></tr>`).join('')}</tbody></table>`:'<p>ما فيش دفعات في اليوم هذا.</p>'}
+  if(tab==='done')h=V.done.length?`<table><thead><tr><th>كود البوليصة</th><th>الملف</th><th>الموظف</th><th>التاريخ</th><th>الوقت</th><th></th></tr></thead><tbody>${V.done.slice().reverse().map(p=>`<tr><td class="c">${esc(p.code)}</td><td>${esc(p.file)}</td><td>${esc(p.emp)}</td><td>${esc(p.day)}</td><td>${esc(p.time)}</td><td><button class="dscan" data-c="${esc(p.code)}">حذف</button></td></tr>`).join('')}</tbody></table>`:'<p>ما تجهز شي لسه.</p>';
   if(tab==='rep'){const R=report();
-    h=`<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px"><span class="rk">الإجمالي <b>${R.rows.length}</b></span><span class="rk" style="background:var(--ok)">تم التصوير <b>${R.ok}</b></span><span class="rk" style="background:var(--red)">لم يتم التصوير <b>${R.rows.length-R.ok}</b></span>${R.rows.length?'<button class="btn" id="repPrint" style="background:var(--navy);color:#fff;margin-inline-start:auto">🖨 طباعة الكشف / PDF</button><button class="btn" id="repXls" style="background:var(--ok);color:#fff">⬇ الكشف Excel</button>':''}</div>`+
+    h=`<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px"><span class="rk">الإجمالي <b>${R.rows.length}</b></span><span class="rk" style="background:var(--ok)">تم التصوير <b>${R.ok}</b></span><span class="rk" style="background:var(--red)">لم يتم التصوير <b>${R.rows.length-R.ok}</b></span>${R.rows.length?'<button class="btn" id="repPrint" style="background:var(--navy);color:#fff;margin-inline-start:auto">⬇ حفظ PDF</button><button class="btn" id="repXls" style="background:var(--ok);color:#fff">⬇ الكشف Excel</button>':''}</div>`+
       (R.rows.length?`<table class="rep"><thead><tr><th>#</th><th>كود البوليصة</th><th>الملف</th><th>الحالة</th><th>وقت التصوير</th></tr></thead><tbody>${R.rows.map((r,i)=>`<tr class="${r.ok?'y':'n'}"><td>${i+1}</td><td class="c">${esc(r.code)}</td><td>${esc(r.file)}</td><td><b>${r.ok?'✓ تم التصوير':'✗ لم يتم التصوير'}</b></td><td>${r.ok?esc((r.day!==R.day?r.day+' ':'')+r.time):'—'}</td></tr>`).join('')}</tbody></table>`
-      :`<p>ما فيش ملفات انرفعت يوم ${esc(R.day)}. اختار يوم ثاني من التاريخ فوق.</p>`)}
+      :`<p>ما فيش ملفات انرفعت ${R.day?'يوم '+esc(R.day):''}. اختار يوم ثاني من التاريخ فوق.</p>`)}
   $('tab').innerHTML=h;
 }
 /* كشف يوم: كل البوليصات اللي انرفعت ملفاتها في اليوم المختار، وحالة كل وحدة */
 function report(){
-  const day=$('day').value||today();
-  const fday={};D.files.forEach(f=>{fday[f.name]=f.day});
+  const day=selDay();
+  const V=view();
   const rows=[];
-  D.pending.forEach(p=>{if(p.up===day)rows.push({code:p.code,file:p.file,ok:false})});
-  D.done.forEach(p=>{if((p.up||fday[p.file])===day)rows.push({code:p.code,file:p.file,ok:true,day:p.day,time:p.time,emp:p.emp})});
+  V.pending.forEach(p=>{rows.push({code:p.code,file:p.file,ok:false})});
+  V.done.forEach(p=>{rows.push({code:p.code,file:p.file,ok:true,day:p.day,time:p.time,emp:p.emp})});
   rows.sort((a,b)=>a.ok-b.ok);
   return {day,rows,ok:rows.filter(r=>r.ok).length};
 }
-function printReport(){
+/* حفظ الكشف ملف PDF (A4) — نرسم كل صفحة كصورة باش العربي يطلع صح */
+async function savePdf(btn){
+  if(!D)return;
+  if(!window.html2canvas||!window.jspdf){$('pdfMsg').textContent='أدوات PDF ما تحمّلتش، حدّث الصفحة وتأكد من النت';return}
   const R=report();
-  const w=document.getElementById('printArea');
-  w.innerHTML=`<h1>كشف طلبيات يوم ${esc(R.day)}</h1>
-  <p class="sum">الإجمالي: <b>${R.rows.length}</b> · تم التصوير: <b>${R.ok}</b> · لم يتم التصوير: <b>${R.rows.length-R.ok}</b></p>
-  <table><thead><tr><th>#</th><th>كود البوليصة</th><th>الملف</th><th>الحالة</th><th>وقت التصوير</th></tr></thead><tbody>
-  ${R.rows.map((r,i)=>`<tr class="${r.ok?'y':'n'}"><td>${i+1}</td><td class="c">${esc(r.code)}</td><td>${esc(r.file)}</td><td>${r.ok?'✓ تم التصوير':'✗ لم يتم التصوير'}</td><td>${r.ok?esc((r.day!==R.day?r.day+' ':'')+r.time):'—'}</td></tr>`).join('')}
-  </tbody></table><p class="foot">طُبع ${esc(today())} ${new Date().toLocaleTimeString('ar-LY',{hour:'2-digit',minute:'2-digit'})}</p>`;
-  const t=document.title;document.title='كشف طلبيات '+R.day;window.print();document.title=t;
+  if(!R.rows.length){$('pdfMsg').textContent='ما فيش طلبيات '+(R.day?'يوم '+R.day:'')+' باش نحفظ كشفها';return}
+  const V=view(),lbl=R.day?'يوم '+R.day:'كل الأيام';
+  const old=btn&&btn.textContent;if(btn){btn.disabled=true;btn.textContent='جاري التجهيز…'}
+  const host=document.createElement('div');
+  host.style.cssText='position:fixed;left:-10000px;top:0;width:794px;background:#fff;color:#111;direction:rtl;font:14px/1.45 Tajawal,Tahoma,sans-serif';
+  document.body.appendChild(host);
+  const th='<tr><th style="width:44px">#</th><th>كود البوليصة</th><th>الملف</th><th>الحالة</th><th style="width:120px">وقت التصوير</th></tr>';
+  const row=(r,i)=>`<tr style="background:${r.ok?'#eaf7ef':'#fdecec'}"><td>${i+1}</td><td style="direction:ltr;text-align:right;font-weight:800">${esc(r.code)}</td><td>${esc(r.file)}</td><td style="font-weight:800;color:${r.ok?'#1a8f4c':'#d71920'}">${r.ok?'تم التصوير ✓':'لم يتم التصوير ✗'}</td><td>${r.ok?esc((r.day&&r.day!==R.day?r.day+' ':'')+r.time):'—'}</td></tr>`;
+  const css='<style>.pg{width:794px;height:1123px;padding:40px 44px;box-sizing:border-box;position:relative}table{width:100%;border-collapse:collapse}th,td{border:1px solid #bbb;padding:6px 8px;text-align:right}th{background:#13254a;color:#fff}.ft{position:absolute;bottom:24px;left:44px;right:44px;font-size:11px;color:#666;display:flex;justify-content:space-between}</style>';
+  const first=24,per=34,chunks=[];
+  chunks.push(R.rows.slice(0,first));for(let i=first;i<R.rows.length;i+=per)chunks.push(R.rows.slice(i,i+per));
+  const ex=V.extra,stamp=today()+' '+new Date().toLocaleTimeString('ar-LY',{hour:'2-digit',minute:'2-digit'});
+  try{
+    const pdf=new jspdf.jsPDF({unit:'pt',format:'a4'});
+    let start=0;
+    for(let k=0;k<chunks.length;k++){
+      const head=k===0?`<div style="border-bottom:4px solid #d71920;padding-bottom:8px;margin-bottom:12px"><div style="font-size:24px;font-weight:800">كشف طلبيات ${esc(lbl)}</div><div style="color:#555">تأكيد تجهيز الطلبيات · كل بوليصة وحالتها</div></div>
+        <div style="display:flex;gap:10px;margin-bottom:12px">${[['الإجمالي',R.rows.length,'#13254a'],['تم التصوير',R.ok,'#1a8f4c'],['لم يتم التصوير',R.rows.length-R.ok,'#d71920'],['زايدة',ex.length,'#b26a00']].map(([t,n,c])=>`<div style="flex:1;background:${c};color:#fff;border-radius:10px;padding:8px 10px;font-weight:800">${t}<div style="font-size:26px">${n}</div></div>`).join('')}</div>`:'';
+      host.innerHTML=css+`<div class="pg">${head}<table><thead>${th}</thead><tbody>${chunks[k].map((r,i)=>row(r,start+i)).join('')}</tbody></table><div class="ft"><span>${esc(stamp)}</span><span>صفحة ${k+1} من ${chunks.length}</span></div></div>`;
+      start+=chunks[k].length;
+      const cv=await html2canvas(host.firstElementChild.nextElementSibling,{scale:2,backgroundColor:'#ffffff'});
+      if(k)pdf.addPage();
+      pdf.addImage(cv.toDataURL('image/jpeg',0.92),'JPEG',0,0,595.28,841.89);
+    }
+    pdf.save('كشف طلبيات '+(R.day||'كل الأيام')+'.pdf');
+    $('pdfMsg').textContent='✓ انحفظ الكشف PDF ('+chunks.length+' صفحة)';
+  }catch(e){console.error(e);$('pdfMsg').textContent='صار خطأ في حفظ PDF، عاود'}
+  host.remove();if(btn){btn.disabled=false;btn.textContent=old}
 }
 function xlsReport(){
   if(!window.XLSX)return;
   const R=report();
-  const aoa=[['كشف طلبيات يوم',R.day],['الإجمالي',R.rows.length],['تم التصوير',R.ok],['لم يتم التصوير',R.rows.length-R.ok],[],['#','كود البوليصة','الملف','الحالة','تاريخ التصوير','وقت التصوير'],
+  const aoa=[['كشف طلبيات',R.day||'كل الأيام'],['الإجمالي',R.rows.length],['تم التصوير',R.ok],['لم يتم التصوير',R.rows.length-R.ok],[],['#','كود البوليصة','الملف','الحالة','تاريخ التصوير','وقت التصوير'],
     ...R.rows.map((r,i)=>[i+1,r.code,r.file,r.ok?'تم التصوير':'لم يتم التصوير',r.ok?r.day:'',r.ok?r.time:''])];
   const ws=XLSX.utils.aoa_to_sheet(aoa);ws['!cols']=[{wch:6},{wch:16},{wch:30},{wch:16},{wch:14},{wch:12}];
   const wb=XLSX.utils.book_new();wb.Workbook={Views:[{RTL:true}]};XLSX.utils.book_append_sheet(wb,ws,'الكشف');
   const blob=new Blob([XLSX.write(wb,{bookType:'xlsx',type:'array'})],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
-  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='كشف طلبيات '+R.day+'.xlsx';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='كشف طلبيات '+(R.day||'كل الأيام')+'.xlsx';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
 }
-$('tab').addEventListener('click',e=>{if(e.target.closest('#repPrint'))printReport();if(e.target.closest('#repXls'))xlsReport()});
+$('tab').addEventListener('click',e=>{if(e.target.closest('#repPrint'))savePdf(e.target.closest('#repPrint'));if(e.target.closest('#repXls'))xlsReport()});
 document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(!b)return;tab=b.dataset.t;renderTab()});
-$('day').addEventListener('change',()=>{if(tab==='rep')renderTab();load()});
+const setDay=d=>{$('day').value=d;ALL=false;if(D)show();load()};
+const shift=n=>{const t=new Date(($('day').value||today())+'T12:00:00');t.setDate(t.getDate()+n);setDay(t.getFullYear()+'-'+pad(t.getMonth()+1)+'-'+pad(t.getDate()))};
+$('day').addEventListener('change',()=>{ALL=false;if(D)show();load()});
+$('dPrev').onclick=()=>shift(-1);$('dNext').onclick=()=>shift(1);$('dToday').onclick=()=>setDay(today());
+$('dAll').onclick=()=>{ALL=!ALL;if(D)show()};
 /* حذف تصوير بوليصة: ترجع «باقية» (أو تنشال من الزايدة)، وما ترجعش من موبايل الموظف */
 $('tab').addEventListener('click',e=>{const b=e.target.closest('.dscan');if(!b)return;
   const c=b.dataset.c,x=b.dataset.x;
@@ -341,42 +399,19 @@ async function savePages(src,msg){
     $('upMsg').textContent=msg+' · ✓ صفحات PDF محفوظة للطباعة';
   }catch(e){$('upMsg').textContent=msg+' · ⚠️ صفحات PDF ما تحفظتش كلها (ما فيش نت؟). ارفع الملف مرة ثانية باش تكمل.'}
 }
-$('pdfBtn').onclick=async()=>{
-  if(!D||!window.PDFLib)return;
-  const codes=D.pending.map(p=>p.code);
-  if(!codes.length){$('pdfMsg').textContent='ما فيش بوليصات باقية للطباعة';return}
-  $('pdfBtn').disabled=true;const got={},missing=[];
-  try{
-    for(let i=0;i<codes.length;i+=10){
-      $('pdfMsg').textContent='جاري تجهيز PDF '+Math.min(i+10,codes.length)+' من '+codes.length+'…';
-      const r=await post({action:'getPages',pin:PIN,codes:codes.slice(i,i+10)});
-      if(!r.ok){$('pdfMsg').textContent='ما قدرناش نجيب الصفحات';$('pdfBtn').disabled=false;return}
-      r.pages.forEach(p=>got[p.code]=p.b64);r.missing.forEach(c=>missing.push(c));
-    }
-    const out=await PDFLib.PDFDocument.create();let n=0;
-    for(const c of codes){if(!got[c])continue;const src=await PDFLib.PDFDocument.load(bytesOf(got[c]));const pgs=await out.copyPages(src,src.getPageIndices());pgs.forEach(p=>out.addPage(p));n++}
-    if(!n){$('pdfMsg').textContent='صفحات الباقي مش محفوظة (الملفات انرفعت قبل ميزة الطباعة). ارفع الملف مرة ثانية.';$('pdfBtn').disabled=false;return}
-    const blob=new Blob([await out.save()],{type:'application/pdf'});
-    const url=URL.createObjectURL(blob);
-    const a=document.createElement('a');a.href=url;a.download='الباقي '+today()+' عدد '+n+'.pdf';document.body.appendChild(a);a.click();a.remove();
-    window.open(url,'_blank');
-    $('pdfMsg').textContent='✓ PDF فيه '+n+' بوليصة باقية'+(missing.length?' · ⚠️ '+missing.length+' ما عندهاش صفحة محفوظة: '+missing.join('، '):'');
-  }catch(e){$('pdfMsg').textContent='صار خطأ في تجهيز PDF، عاود'}
-  $('pdfBtn').disabled=false;
-};
-
-/* Excel */
+$('pdfBtn').onclick=e=>savePdf(e.currentTarget);
 $('xlsBtn').onclick=()=>{
   if(!D||!window.XLSX)return;
   const wb=XLSX.utils.book_new();wb.Workbook={Views:[{RTL:true},{RTL:true},{RTL:true},{RTL:true},{RTL:true}]};
   const add=(name,rows,cols)=>{const ws=XLSX.utils.aoa_to_sheet(rows);ws['!cols']=cols.map(w=>({wch:w}));XLSX.utils.book_append_sheet(wb,ws,name)};
-  add('الملخص',[['تقرير تجهيز الطلبيات'],['التاريخ',today()],['المطلوب',D.total],['تجهزت',D.done.length],['باقية',D.pending.length],['زايدة',D.extra.length]],[18,14]);
-  add('باقية',[['كود البوليصة','الملف','تاريخ الرفع'],...D.pending.map(p=>[p.code,p.file,p.up])],[16,40,12]);
-  add('زايدة',[['كود البوليصة','الموظف','التاريخ','الوقت'],...D.extra.map(p=>[p.code,p.emp,p.day,p.time])],[16,16,12,10]);
-  add('تجهزت',[['كود البوليصة','الملف','الموظف','التاريخ','الوقت'],...D.done.map(p=>[p.code,p.file,p.emp,p.day,p.time])],[16,40,16,12,10]);
-  add('الملفات',[['الملف','تاريخ الرفع','عدد البوليصات','تجهز'],...D.files.map(f=>[f.name,f.day+' '+f.time,f.total,f.done])],[40,18,14,10]);
+  const V=view();
+  add('الملخص',[['تقرير تجهيز الطلبيات'],['اليوم',dayLabel()],['المطلوب',V.total],['تجهزت',V.done.length],['باقية',V.pending.length],['زايدة',V.extra.length]],[18,14]);
+  add('باقية',[['كود البوليصة','الملف','تاريخ الرفع'],...V.pending.map(p=>[p.code,p.file,p.up])],[16,40,12]);
+  add('زايدة',[['كود البوليصة','الموظف','التاريخ','الوقت'],...V.extra.map(p=>[p.code,p.emp,p.day,p.time])],[16,16,12,10]);
+  add('تجهزت',[['كود البوليصة','الملف','الموظف','التاريخ','الوقت'],...V.done.map(p=>[p.code,p.file,p.emp,p.day,p.time])],[16,40,16,12,10]);
+  add('الملفات',[['الملف','تاريخ الرفع','عدد البوليصات','تجهز'],...V.files.map(f=>[f.name,f.day+' '+f.time,f.total,f.done])],[40,18,14,10]);
   const blob=new Blob([XLSX.write(wb,{bookType:'xlsx',type:'array'})],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
-  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='تقرير التجهيز '+today()+'.xlsx';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='تقرير التجهيز '+dayLabel()+'.xlsx';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
 };
 
 /* pin */
