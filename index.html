@@ -97,7 +97,6 @@ summary::before{content:'▾';margin-inline-end:8px;color:var(--red)}details[ope
 <section class="card">
   <div class="step">صوّر البوليصات</div>
   <button class="btn" id="camBtn" style="background:var(--red);color:#fff;width:100%;min-height:64px;font-size:20px">📷 صوّر البوليصات</button>
-  <input type="file" id="cam" accept="image/*" capture="environment" hidden>
 <style>
 #camv{position:fixed;inset:0;z-index:50;background:#000;display:flex;flex-direction:column}
 #camv video{flex:1;min-height:0;width:100%;object-fit:cover;background:#000}
@@ -109,20 +108,7 @@ summary::before{content:'▾';margin-inline-end:8px;color:var(--red)}details[ope
 #camv .bot{display:grid;grid-template-columns:1fr 2fr 1fr;gap:10px;padding:12px;background:#000}
 #shot{min-height:72px;font-size:22px}
 </style>
-<div id="camv" hidden role="dialog" aria-label="الكاميرا">
-  <div class="top"><span>تجهزت <b id="cOk">0</b> من <b id="cExp">0</b></span><span>باقية <b id="cLeft">0</b></span></div>
-  <div class="vbox"><video id="vid" playsinline muted autoplay></video>
-  <div class="frame" id="frame"></div></div>
-  <div id="camRes">حط الباركود داخل المربع واضغط صوّر</div>
-  <div class="bot">
-    <div style="display:flex;gap:6px;min-width:0">
-      <div id="cNum" aria-live="polite" title="عدد البوليصات المتصوّرة" style="flex:1;min-width:0;border-radius:12px;background:#fff;color:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1"><b style="font-size:30px;font-weight:800">0</b><span style="font-size:11px">متصوّرة</span></div>
-      <button class="btn" id="torch" style="background:#333;color:#fff;padding:0 10px" hidden>🔦</button>
-    </div>
-    <button class="btn" id="shot" style="background:var(--red);color:#fff;grid-column:2">📷 صوّر</button>
-    <button class="btn" id="camDone" style="background:#fff;color:#000">انتهاء</button>
-  </div>
-</div>
+
 
   <p id="busy" class="t" style="margin:10px 0 0"></p>
   <p id="msg" class="t" style="margin:4px 0 0;font-weight:700"></p>
@@ -146,6 +132,21 @@ summary::before{content:'▾';margin-inline-end:8px;color:var(--red)}details[ope
 
 <p id="sync" class="t" style="margin:0 0 14px;text-align:center"></p>
 </div><!-- /pNew -->
+<input type="file" id="cam" accept="image/*" capture="environment" hidden>
+<div id="camv" hidden role="dialog" aria-label="الكاميرا">
+  <div class="top"><span>تجهزت <b id="cOk">0</b> من <b id="cExp">0</b></span><span>باقية <b id="cLeft">0</b></span></div>
+  <div class="vbox"><video id="vid" playsinline muted autoplay></video>
+  <div class="frame" id="frame"></div></div>
+  <div id="camRes">حط الباركود داخل المربع واضغط صوّر</div>
+  <div class="bot">
+    <div style="display:flex;gap:6px;min-width:0">
+      <div id="cNum" aria-live="polite" title="عدد البوليصات المتصوّرة" style="flex:1;min-width:0;border-radius:12px;background:#fff;color:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1"><b style="font-size:30px;font-weight:800">0</b><span style="font-size:11px">متصوّرة</span></div>
+      <button class="btn" id="torch" style="background:#333;color:#fff;padding:0 10px" hidden>🔦</button>
+    </div>
+    <button class="btn" id="shot" style="background:var(--red);color:#fff;grid-column:2">📷 صوّر</button>
+    <button class="btn" id="camDone" style="background:#fff;color:#000">انتهاء</button>
+  </div>
+</div>
 <div id="pRet" role="tabpanel" hidden>
 <style>
 #pRet .guide summary{cursor:pointer;font-weight:800;list-style:none;display:flex;justify-content:space-between;align-items:center;min-height:44px}
