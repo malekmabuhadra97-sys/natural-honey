@@ -31,7 +31,7 @@ header .wrap{padding-block:14px}
 header h1{font-size:22px;line-height:1.2;margin:0}
 header p{margin:0;font-size:13px;opacity:.8}
 </style>
-<header><div class="wrap"><h1>تأكيد تجهيز الطلبيات</h1><p>قراءة بوليصات النورس بالكاميرا</p></div></header>
+<header><div class="wrap"><h1>منظومة التجهيز والرواجع</h1><p>تجهيز الطلبيات الجديدة واستلام الطرود الراجعة</p></div></header>
 
 <main class="wrap">
 
@@ -43,6 +43,17 @@ header p{margin:0;font-size:13px;opacity:.8}
 </section>
 
 <div id="app">
+<style>
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:5px;margin-bottom:14px;position:sticky;top:0;z-index:5}
+.seg button{min-height:52px;border:0;border-radius:10px;background:transparent;color:var(--mut);font:800 17px Tajawal,system-ui,sans-serif;cursor:pointer}
+.seg button[aria-selected=true]{background:var(--red);color:#fff}
+.seg button:focus-visible{outline:3px solid var(--navy);outline-offset:2px}
+</style>
+<div class="seg" role="tablist" aria-label="أقسام المنظومة">
+  <button role="tab" id="tNew" aria-selected="true" aria-controls="pNew">📦 طلبيات جديدة</button>
+  <button role="tab" id="tRet" aria-selected="false" aria-controls="pRet">↩ الرواجع</button>
+</div>
+<div id="pNew" role="tabpanel">
 
 <style>
 .meter{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;text-align:center}
@@ -134,7 +145,90 @@ summary::before{content:'▾';margin-inline-end:8px;color:var(--red)}details[ope
 </section>
 
 <p id="sync" class="t" style="margin:0 0 14px;text-align:center"></p>
-
+</div><!-- /pNew -->
+<div id="pRet" role="tabpanel" hidden>
+<style>
+#pRet .guide summary{cursor:pointer;font-weight:800;list-style:none;display:flex;justify-content:space-between;align-items:center;min-height:44px}
+#pRet .guide summary::before{content:none}
+#pRet .guide summary::-webkit-details-marker{display:none}
+#pRet .guide summary::after{content:"＋";font-size:20px;color:var(--red)}
+#pRet .guide[open] summary::after{content:"－"}
+.rsteps{display:grid;gap:8px;margin:8px 0 0;padding:0;list-style:none}
+.rsteps li{display:flex;gap:10px;align-items:flex-start}
+.rsteps b.n{flex:none;width:30px;height:30px;border-radius:50%;background:var(--red);color:#fff;display:grid;place-items:center;font-size:15px}
+.rtip{background:light-dark(#eef4ff,#14213b);border-inline-start:4px solid var(--navy);border-radius:10px;padding:8px 10px;font-size:14px;margin-top:8px}
+.rmeter{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;text-align:center}
+.rmeter div{background:var(--bg);border-radius:12px;padding:10px 2px}
+.rmeter b{display:block;font-size:30px;line-height:1.05;font-weight:800}
+.rmeter span{font-size:12px;color:var(--mut);font-weight:700}
+.rmission{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-weight:800;margin-bottom:10px}
+.rbig{width:100%;min-height:64px;font-size:20px;background:var(--red);color:#fff;margin-top:12px}
+.ralt{width:100%;min-height:52px;background:transparent;color:var(--ink);border:2px dashed var(--line);margin-top:8px}
+.rlt{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.rlt button{min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font-weight:800;padding:0 12px;cursor:pointer}
+.rlt button[aria-selected=true]{background:var(--navy);color:#fff;border-color:var(--navy)}
+.rrow{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.rrow:last-child{border:0}
+.rrow .c{direction:ltr;text-align:right;font-weight:800;font-size:17px}
+.rrow .i{flex:1}
+.rchip{border-radius:999px;padding:2px 10px;font-size:13px;font-weight:800;color:#fff;white-space:nowrap}
+.ritems{font-size:14px;color:var(--mut)}
+#rList{max-height:440px;overflow:auto;overscroll-behavior:contain}
+.rsheet{position:fixed;inset:0;background:#000a;z-index:40;display:flex;align-items:flex-end;justify-content:center}
+.rsheet>div{background:var(--card);color:var(--ink);width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:16px}
+.rsheet h2{margin:0 0 6px;font-size:20px}
+.rfld{width:100%;min-height:56px;font-size:24px;text-align:center;letter-spacing:4px;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);direction:ltr}
+.rres{border:1px solid var(--line);border-radius:12px;padding:10px;margin-top:8px;display:flex;gap:8px;align-items:center;cursor:pointer;background:var(--bg);width:100%;text-align:right;color:var(--ink);font:inherit}
+.rprod{border:1px solid var(--line);border-radius:12px;padding:10px;margin-top:8px}
+.rprod .h{display:flex;justify-content:space-between;gap:8px;font-weight:800}
+.rst{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px}
+.rst button{min-height:46px;border:2px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font-weight:800;cursor:pointer}
+.rst button[aria-pressed=true][data-s=ok]{background:var(--ok);border-color:var(--ok);color:#fff}
+.rst button[aria-pressed=true][data-s=broke]{background:var(--red);border-color:var(--red);color:#fff}
+.rst button[aria-pressed=true][data-s=miss]{background:var(--warn);border-color:var(--warn);color:#fff}
+.rcnt{display:flex;align-items:center;gap:8px;margin-top:8px;flex-wrap:wrap}
+.rnum{width:96px;min-height:52px;font-size:24px;font-weight:800;text-align:center;border:2px solid var(--red);border-radius:12px;background:var(--bg);color:var(--ink)}
+.rph{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;align-items:center}
+.rph img{width:72px;height:72px;object-fit:cover;border-radius:8px;border:2px solid var(--red)}
+.rph .old{min-height:44px;display:inline-flex;align-items:center;border-radius:10px;padding:0 10px;background:var(--bg);font-weight:800;font-size:14px}
+.rph label{min-height:44px;display:inline-flex;align-items:center;gap:6px;border:2px dashed var(--red);color:var(--red);border-radius:10px;padding:0 12px;font-weight:800;cursor:pointer}
+.rwarn{border-radius:12px;padding:10px;font-weight:800;margin:8px 0}
+.rflash{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:60;color:#fff;padding:10px 16px;border-radius:12px;font-weight:800;max-width:92vw;text-align:center}
+</style>
+  <details class="card guide">
+    <summary>📘 طريقة استلام الطرد الراجع</summary>
+    <ol class="rsteps">
+      <li><b class="n">1</b><span><b>حدّد الطرد:</b> صوّر باركود البوليصة. إذا كانت البوليصة ممزقة، ابحث بآخر 4 أرقام من هاتف الزبون.</span></li>
+      <li><b class="n">2</b><span><b>افتح الطرد وافحص كل منتج:</b> سليم، مكسور، أو ناقص. في المكسور والناقص اكتب العدد.</span></li>
+      <li><b class="n">3</b><span><b>وثّق الكسر:</b> صوّر المنتج المكسور بوضوح، ثم اضغط «حفظ الفحص».</span></li>
+    </ol>
+    <div class="rtip">ضع الطرد على الطاولة أمامك، ولا تخلطه مع الطرود الأخرى قبل حفظ فحصه.</div>
+  </details>
+  <div class="card">
+    <div class="rmission"><span id="rTitle">كشف الرواجع</span><span class="t" id="rSub"></span></div>
+    <div class="rmeter">
+      <div><b id="rAll">0</b><span>في الكشف</span></div>
+      <div><b id="rIn" style="color:var(--ok)">0</b><span>تم استلامه</span></div>
+      <div><b id="rBroke" style="color:var(--red)">0</b><span>يوجد كسر</span></div>
+      <div><b id="rLeft" style="color:var(--warn)">0</b><span>لم يصل</span></div>
+    </div>
+    <p id="rEmpty" class="t" style="margin:10px 0 0" hidden>ما فيش كشف رواجع مرفوع حاليًا. المشرف يرفعه من شاشة الإدارة.</p>
+    <button class="btn rbig" id="rScan">📷 تصوير الطرد الراجع</button>
+    <button class="btn ralt" id="rPhone">🔎 البوليصة ممزقة؟ ابحث برقم الهاتف</button>
+  </div>
+  <div class="card">
+    <div class="rlt" role="tablist" id="rLt">
+      <button data-v="left" aria-selected="true">لم يصل</button>
+      <button data-v="in" aria-selected="false">تم استلامه</button>
+      <button data-v="broke" aria-selected="false">يوجد كسر</button>
+      <button data-v="flag" aria-selected="false">تنبيهات</button>
+    </div>
+    <div id="rList"><p class="t">جاري التحميل…</p></div>
+  </div>
+  <p id="rSync" class="t" style="margin:0 0 14px;text-align:center"></p>
+</div>
+<div id="rsheet" class="rsheet" hidden><div id="rsheetIn"></div></div>
+<div id="rflash" class="rflash" hidden></div>
 </div>
 
 <div id="dlg" hidden style="position:fixed;inset:0;background:#0008;display:grid;place-items:center;padding:16px;z-index:9">
@@ -290,7 +384,7 @@ function addFail(u){
   $('fails').appendChild(d);
 }
 /* كاميرا داخل الصفحة: تبقى مفتوحة، صوّر ← ✓ ← صوّر اللي بعدها */
-let stream=null,track=null,torchOn=false,shooting=false,actx=null;
+let stream=null,track=null,torchOn=false,shooting=false,actx=null,camMode='new';
 function beep(ok){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=ok?1200:300;g.gain.value=.15;o.connect(g);g.connect(actx.destination);o.start();o.stop(actx.currentTime+(ok?.12:.35))}catch(e){}
   if(navigator.vibrate)navigator.vibrate(ok?60:[120,60,120])}
 function camCount(){$('cNum').firstElementChild.textContent=S.items.length;$('cOk').textContent=$('mOk').textContent;$('cExp').textContent=$('mExp').textContent;$('cLeft').textContent=$('mLeft').textContent}
@@ -301,7 +395,9 @@ async function openCam(){
   catch(e){note('ما قدرناش نفتح الكاميرا داخل الصفحة، بنفتح كاميرا الموبايل');$('cam').click();return}
   track=stream.getVideoTracks()[0];
   try{const c=track.getCapabilities?track.getCapabilities():{};$('torch').hidden=!c.torch;if(c.focusMode&&c.focusMode.includes('continuous'))track.applyConstraints({advanced:[{focusMode:'continuous'}]}).catch(()=>{})}catch(e){}
-  $('vid').srcObject=stream;$('camv').hidden=false;document.body.style.overflow='hidden';camCount();camMsg('حط الباركود داخل المربع واضغط صوّر');
+  $('vid').srcObject=stream;$('camv').hidden=false;document.body.style.overflow='hidden';
+  const ret=camMode==='ret';document.querySelector('#camv .top').hidden=ret;$('cNum').style.visibility=ret?'hidden':'';
+  camCount();camMsg(ret?'صوّر باركود الطرد الراجع':'حط الباركود داخل المربع واضغط صوّر');
 }
 function closeCam(){if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;track=null;torchOn=false;$('camv').hidden=true;document.body.style.overflow=''}
 async function shot(){
@@ -319,6 +415,11 @@ async function shot(){
     for(const img of tries){try{codes=(await ZXingWASM.readBarcodes(img,{tryHarder:true,maxNumberOfSymbols:4})).map(r=>r.text.trim()).filter(isCode)}catch(e){} if(codes.length)break}
   }
   codes=[...new Set(codes)];
+  if(camMode==='ret'){
+    if(!codes.length){beep(false);camMsg('✗ ما انقراش. قرّب شوية وثبّت الموبايل وعاود','var(--red)')}
+    else{beep(true);closeCam();if(window.NH&&NH.onRetCode)NH.onRetCode(codes[0])}
+    $('shot').disabled=false;shooting=false;return;
+  }
   if(!codes.length){beep(false);camMsg('✗ ما انقراش. قرّب شوية وثبّت الموبايل وعاود','var(--red)')}
   else{const res=codes.map(cd=>[cd,add(cd)]);const r=res[res.length-1];
     if(r[1]==='dup'){beep(false);camMsg('↺ '+r[0]+' متصوّرة قبل شوية، صوّر اللي بعدها','var(--warn)')}
@@ -328,12 +429,16 @@ async function shot(){
   }
   $('shot').disabled=false;shooting=false;
 }
-$('camBtn').onclick=openCam;
+$('camBtn').onclick=()=>{camMode='new';openCam()};
 $('shot').onclick=shot;
 $('camDone').onclick=closeCam;
 $('torch').onclick=()=>{if(!track)return;torchOn=!torchOn;track.applyConstraints({advanced:[{torch:torchOn}]}).catch(()=>{})};
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&stream)closeCam();if(!document.hidden&&PIN)loadPending()});
-$('cam').onchange=e=>{handle(e.target.files);e.target.value=''};
+$('cam').onchange=async e=>{const f=e.target.files;e.target.value='';
+  if(camMode==='ret'){if(!f||!f[0])return;try{const {codes,u}=await decode(f[0]);URL.revokeObjectURL(u);
+    if(codes.length&&window.NH&&NH.onRetCode)NH.onRetCode(codes[0]);else note('ما انقراش الباركود. عاود صوّر أقرب، أو ابحث برقم الهاتف')}catch(err){note('ما انقراش الباركود')}return}
+  handle(f)};
+window.NH={pin:()=>PIN,logout:()=>logout(),openRetCam:()=>{camMode='ret';openCam()}};
 
 /* دفعة كل يوم: لما يتبدّل التاريخ تتقفل دفعة أمس وتبدا وحدة جديدة وحدها */
 async function rollDay(){
@@ -363,6 +468,165 @@ render();
 if(!PIN)logout();else{rollDay().then(loadPending).then(()=>{if(S.items.length)queueSync()})}
 // كل دقيقة: لو تبدّل اليوم تبدا دفعة جديدة، ولو المشرف رفع ملف جديد يطلع
 setInterval(()=>{if(PIN&&!document.hidden)rollDay().then(loadPending)},60000);
+}
+</script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const API=window.NH_API||'https://script.google.com/macros/s/AKfycbwVUu8VhjrUBwt8vyxc9r_Q3pfMMOFycj2xZDrNS9imC4gSpZ2Xsl8WdqTudvVTajjk0w/exec';
+const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm=c=>String(c).trim().toUpperCase().replace(/^N/,'');
+let M=[],P=[],got={},view='left',loaded=false,busy=false;
+const find=c=>P.find(p=>norm(p.code)===norm(c));
+const itemsTxt=p=>p.items.map(i=>i.n+' × '+i.q).join(' + ');
+function parseItems(t){return String(t||'').split(' | ').map(x=>{const m=x.match(/^(.*) × (\d+)$/);return m?{n:m[1].trim(),q:+m[2]}:null}).filter(Boolean)}
+const stat=r=>!r?null:(r.res==='كسر'||r.res==='كسر ونقص')?'broke':r.res==='نقص'?'miss':r.res==='غير مسجل'?'extra':'ok';
+
+function flash(t,bg){const f=$('rflash');f.textContent=t;f.style.background=bg;f.hidden=false;clearTimeout(flash.t);flash.t=setTimeout(()=>f.hidden=true,3200)}
+async function load(){
+  const pin=window.NH&&NH.pin();if(!pin)return;
+  try{const r=await fetch(API+'?'+new URLSearchParams({action:'ret',pin})).then(x=>x.json());
+    if(!r.ok){if(r.error==='pin')NH.logout();return}
+    M=r.manifests||[];const mid={};M.forEach(m=>mid[m.id]=m);
+    P=(r.parcels||[]).map(a=>({mid:a[0],code:a[1],type:a[2],name:a[3],city:a[4],phone:a[5],items:parseItems(a[6]),date:a[7]}));
+    got=r.recv||{};loaded=true;render();
+  }catch(e){if(!loaded)$('rList').innerHTML='<p class="t">ما قدرناش نجيب كشف الرواجع، تأكد من النت.</p>'}
+}
+function chipOf(r){const s=stat(r);return s==='broke'?'<span class="rchip" style="background:var(--red)">يوجد كسر</span>':s==='miss'?'<span class="rchip" style="background:var(--warn)">ناقص</span>':'<span class="rchip" style="background:var(--ok)">سليم ✓</span>'}
+function row(p,chip,note){return `<div class="rrow"${got[p.code]?` data-open="${esc(p.code)}" style="cursor:pointer" title="اضغط لتعديل الفحص"`:''}><div class="i"><div class="c">${esc(p.code)}</div><div>${esc(p.name)} · ${esc(p.city)} · <span dir="ltr">…${esc(String(p.phone).slice(-4))}</span></div><div class="ritems">${note||esc(itemsTxt(p))}</div></div>${chip}</div>`}
+function render(){
+  const ins=P.filter(p=>got[p.code]);const broke=ins.filter(p=>stat(got[p.code])==='broke');
+  $('rAll').textContent=P.length;$('rIn').textContent=ins.length;$('rBroke').textContent=broke.length;$('rLeft').textContent=P.length-ins.length;
+  $('rTitle').textContent=M.length?(M.length===1?'كشف المهمة '+(M[0].task||'—'):M.length+' كشوف رواجع'):'كشف الرواجع';
+  $('rSub').textContent=M.length?(M.length===1?'رُفع '+M[0].day:'المهام: '+M.map(m=>m.task||'—').join('، ')):'';
+  $('rEmpty').hidden=!!M.length||!loaded;
+  document.querySelectorAll('#rLt button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===view));
+  let L=[];
+  if(view==='left')L=P.filter(p=>!got[p.code]).map(p=>row(p,'<span class="rchip" style="background:var(--warn)">لم يصل</span>'));
+  if(view==='in')L=ins.slice().sort((a,b)=>(got[b.code].day+got[b.code].time).localeCompare(got[a.code].day+got[a.code].time)).map(p=>row(p,chipOf(got[p.code])));
+  if(view==='broke')L=broke.map(p=>row(p,chipOf(got[p.code]),esc(got[p.code].det||'').replace(/ \| /g,'<br>')));
+  if((view==='in'||view==='broke')&&L.length)L.unshift('<p class="t" style="margin:0 0 4px">اضغط على أي طرد لتعديل فحصه.</p>');
+  if(view==='flag'){
+    L=P.filter(p=>p.type==='مدفوع').map(p=>row(p,'<span class="rchip" style="background:var(--warn)">مدفوع</span>','مسجّل في الكشف «مدفوع»، والطرد المدفوع لا يُفترض أن يرجع. يُرجى إبلاغ المشرف.'));
+    const ex=Object.keys(got).filter(c=>stat(got[c])==='extra');
+    L=L.concat(ex.map(c=>`<div class="rrow"><div class="i"><div class="c">${esc(c)}</div><div class="ritems">وصل ولكنه غير موجود في كشف المهمة · ${esc(got[c].day)}</div></div><span class="rchip" style="background:var(--red)">غير مسجّل</span></div>`));
+  }
+  $('rList').innerHTML=L.length?L.join(''):'<p class="t">لا توجد طرود في هذه القائمة.</p>';
+}
+function open(h){$('rsheetIn').innerHTML=h;$('rsheet').hidden=false;document.body.style.overflow='hidden'}
+function close(){$('rsheet').hidden=true;document.body.style.overflow=''}
+$('rsheet').addEventListener('click',e=>{if(e.target.id==='rsheet'&&!busy)close()});
+
+/* 1) الكود من الكاميرا */
+function onCode(c){
+  c=String(c).trim();if(!c)return;
+  const p=find(c);
+  if(p){check(p);return}
+  if(got[c]&&stat(got[c])==='extra'){flash('الطرد '+c+' مسجّل من قبل «غير مسجّل في الكشف»','var(--warn)');return}
+  open(`<h2>⚠️ الطرد غير موجود في الكشف</h2><p style="margin-top:0">الطرد <b dir="ltr">${esc(c)}</b> غير موجود في كشف الرواجع المرفوع.</p>
+    <div class="rtip">تأكد أنه طرد راجع فعلًا. إذا تأكدت، سجّله «غير مسجّل» باش يظهر للمشرف في كشف المطابقة.</div>
+    <button class="btn rbig" id="xSave" style="background:var(--warn)">تسجيل «غير مسجّل في الكشف»</button>
+    <button class="btn ralt" id="xPhone">🔎 ابحث برقم الهاتف بدلًا من ذلك</button>
+    <button class="btn ralt" id="xCancel">إلغاء</button>`);
+  $('xCancel').onclick=close;$('xPhone').onclick=phone;
+  $('xSave').onclick=async()=>{const b=$('xSave');b.disabled=true;b.textContent='جاري الحفظ…';
+    const r=await send({code:c,mid:'',res:'غير مسجل',det:'وصل وغير موجود في كشف الرواجع',data:''},b);
+    if(r){got[c]={mid:'',res:'غير مسجل',det:'وصل وغير موجود في كشف الرواجع',photos:[],day:r.day,time:r.time};close();view='flag';render();flash('سُجّل الطرد '+c+' في التنبيهات','var(--warn)')}else{b.disabled=false;b.textContent='تسجيل «غير مسجّل في الكشف»'}};
+}
+$('rScan').onclick=()=>NH.openRetCam();
+
+/* 2) البحث بآخر 4 أرقام */
+function phone(){open(`<h2>🔎 البحث برقم الهاتف</h2><p class="t" style="margin-top:0">اكتب آخر 4 أرقام من هاتف الزبون. تجد الرقم عادةً على الطرد أو على الجزء المتبقي من البوليصة.</p>
+  <input class="rfld" id="pIn" inputmode="numeric" maxlength="4" placeholder="1866" autocomplete="off" aria-label="آخر 4 أرقام من الهاتف"><div id="pRes"></div>
+  <button class="btn ralt" id="pClose">إلغاء</button>`);
+  const i=$('pIn');i.focus();$('pClose').onclick=close;
+  i.addEventListener('input',()=>{const v=i.value.replace(/\D/g,'');i.value=v;
+    if(v.length<4){$('pRes').innerHTML=v?'<p class="t">أكمل الأرقام الأربعة…</p>':'';return}
+    const m=P.filter(p=>String(p.phone).endsWith(v));
+    $('pRes').innerHTML=(m.length>1?'<p class="rwarn" style="background:light-dark(#fff1db,#3a2a10);color:light-dark(#7a4700,#ffd28a)">أكثر من طرد بنفس الأرقام: تأكد من اسم الزبون والمدينة قبل الاختيار.</p>':'')+
+      (m.length?m.map(p=>`<button class="rres" data-k="${P.indexOf(p)}"><div style="flex:1"><b dir="ltr">${esc(p.code)}</b> · ${esc(p.name)} · ${esc(p.city)}<div class="ritems">${esc(itemsTxt(p))}</div></div>${got[p.code]?chipOf(got[p.code]):'<b style="color:var(--red)">اختيار ›</b>'}</button>`).join(''):'<p style="font-weight:800;color:var(--red)">لا يوجد في الكشف طرد ينتهي رقم هاتفه بـ '+esc(v)+'. تأكد من الأرقام، أو بلّغ المشرف.</p>');
+    $('pRes').querySelectorAll('.rres').forEach(b=>b.onclick=()=>check(P[+b.dataset.k]));
+  });
+}
+$('rPhone').onclick=phone;
+
+/* 3) فحص الطرد */
+function split(q,n,sel){
+  if(!n)return '<span style="color:var(--red)">اكتب العدد</span>';
+  if(n>q)return '<span style="color:var(--red)">العدد أكبر من الموجود في الطرد ('+q+')</span>';
+  return `<bdi style="color:var(--ok)">✓ ${q-n} سليمة</bdi><bdi style="color:${sel==='broke'?'var(--red)':'var(--warn)'}">${sel==='broke'?'💥':'✗'} ${n} ${sel==='broke'?'مكسورة':'ناقصة'}</bdi>`;
+}
+function shrink(dataUrl){return new Promise(res=>{const im=new Image();im.onload=()=>{const s=Math.min(1,1280/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.72))};im.onerror=()=>res(dataUrl);im.src=dataUrl})}
+async function send(body,btn){
+  busy=true;
+  try{const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({action:'retSave',pin:NH.pin()},body))}).then(x=>x.json());
+    busy=false;
+    if(r.ok){$('rSync').textContent='✓ محفوظ '+r.time;return r}
+    if(r.error==='pin'){NH.logout();return null}
+    flash(r.error==='drive'?'ما قدرناش نحفظ الصور. بلّغ المشرف':'ما تحفظش، عاود','var(--red)');return null;
+  }catch(e){busy=false;flash('ما فيش نت؟ ما تحفظش الفحص، عاود لما يرجع النت','var(--red)');return null}
+}
+function check(p){
+  const prev=got[p.code];let pd=[];try{pd=prev&&prev.data?JSON.parse(prev.data):[]}catch(e){}
+  const st=p.items.map((it,i)=>{const d=pd[i]||{};const b=+d.b||0,m=+d.m||0;return {broke:b,miss:m,sel:b?'broke':m?'miss':'ok'}});
+  const photos=[];let keep=prev?(prev.photos||[]).slice():[];
+  const sumTxt=()=>{const b=st.reduce((a,x)=>a+(x.sel==='broke'?x.broke:0),0),m=st.reduce((a,x)=>a+(x.sel==='miss'?x.miss:0),0);return b||m?'الملخص: '+(b?b+' قطعة مكسورة':'')+(b&&m?' · ':'')+(m?m+' قطعة ناقصة':''):(st.some(s=>s.sel!=='ok')?'الملخص: اكتب عدد القطع':'الملخص: جميع المنتجات سليمة')};
+  const draw=()=>{
+    open(`<h2 dir="ltr" style="text-align:right">${esc(p.code)}</h2>
+    <p style="margin:0">${esc(p.name)} · ${esc(p.city)} · <span dir="ltr">${esc(p.phone)}</span></p>
+    ${p.type==='مدفوع'?'<div class="rwarn" style="background:light-dark(#fff1db,#3a2a10);color:light-dark(#7a4700,#ffd28a)">⚠️ هذا الطرد مسجّل «مدفوع» في الكشف، والطرد المدفوع لا يُفترض أن يرجع. افحصه كالمعتاد وبلّغ المشرف.</div>':''}
+    ${prev?'<div class="rwarn" style="background:light-dark(#e7f0ff,#14213b);color:light-dark(#13254a,#cfe0ff)">تم فحص هذا الطرد من قبل ('+esc(prev.day)+'). يمكنك تعديل الفحص ثم الحفظ.</div>':''}
+    ${p.items.length?'':'<div class="rwarn" style="background:light-dark(#fdecec,#2a1214);color:var(--red)">ما قدرناش نقرا منتجات هذا الطرد من الكشف. افحصه وصوّر أي كسر.</div>'}
+    <div class="rtip">افتح الطرد وتأكد من كل منتج قبل الحفظ.</div>
+    <button class="btn rbig" id="allOk" style="background:var(--ok)">✓ جميع المنتجات سليمة</button>
+    <p class="t" style="margin:10px 0 0">إذا وُجد كسر أو نقص، حدّده في المنتج نفسه:</p>
+    ${p.items.map((it,i)=>{const s=st[i],sel=s.sel;const v=sel==='broke'?s.broke:sel==='miss'?s.miss:0;return `<div class="rprod"><div class="h"><span>${esc(it.n)}</span><span>× ${it.q}</span></div>
+      <div class="rst" data-i="${i}"><button data-s="ok" aria-pressed="${sel==='ok'}">✓ سليم</button><button data-s="broke" aria-pressed="${sel==='broke'}">💥 مكسور</button><button data-s="miss" aria-pressed="${sel==='miss'}">✗ ناقص</button></div>
+      ${sel!=='ok'?`<div class="rcnt"><label for="n${i}" style="margin:0">اكتب عدد القطع ${sel==='broke'?'المكسورة':'الناقصة'}:</label><input class="rnum" id="n${i}" data-i="${i}" data-f="${sel}" type="number" inputmode="numeric" min="1" max="${it.q}" value="${v||''}" placeholder="0" style="border-color:${v>=1&&v<=it.q?'var(--ok)':'var(--red)'}" aria-describedby="h${i}"><span class="t">من ${it.q}</span></div>
+      <p id="h${i}" style="margin:6px 0 0;font-weight:800;display:flex;gap:12px;flex-wrap:wrap">${split(it.q,v,sel)}</p>`:''}
+    </div>`}).join('')}
+    ${st.some(s=>s.sel==='broke')||!p.items.length?`<div class="rprod"><div class="h"><span>📷 صور الكسر</span></div><div class="rph">${keep.length?`<span class="old">✓ ${keep.length} صورة محفوظة</span>`:''}${photos.map(u=>`<img src="${u}" alt="صورة الكسر">`).join('')}<label>📷 ${keep.length||photos.length?'إضافة صورة':'تصوير الكسر'}<input type="file" accept="image/*" capture="environment" id="phIn" hidden></label></div>
+      ${keep.length||photos.length?'<p class="t" style="margin:6px 0 0">✓ تم إرفاق الصورة</p>':(st.some(s=>s.sel==='broke')?'<p style="color:var(--red);font-weight:800;margin:6px 0 0">مطلوب: صورة واضحة تُظهر الكسر</p>':'')}</div>`:''}
+    <p class="t" id="sum" style="margin:12px 0 0;font-weight:800">${sumTxt()}</p>
+    <button class="btn rbig" id="save" style="background:var(--navy)">حفظ الفحص</button>
+    <button class="btn ralt" id="cancel">إلغاء</button>`);
+    $('allOk').onclick=()=>{st.forEach(s=>{s.broke=0;s.miss=0;s.sel='ok'});save(true)};
+    $('rsheetIn').querySelectorAll('.rst button').forEach(b=>b.onclick=()=>{const i=+b.parentNode.dataset.i,s=st[i],v=b.dataset.s;s.sel=v;if(v!=='broke')s.broke=0;if(v!=='miss')s.miss=0;draw();const f=$('n'+i);if(f)f.focus()});
+    $('rsheetIn').querySelectorAll('input.rnum').forEach(inp=>inp.addEventListener('input',()=>{const i=+inp.dataset.i,f=inp.dataset.f,q=p.items[i].q;
+      const n=Math.max(0,parseInt(String(inp.value).replace(/\D/g,''),10)||0);st[i][f]=n;$('h'+i).innerHTML=split(q,n,f);inp.style.borderColor=n>=1&&n<=q?'var(--ok)':'var(--red)';$('sum').textContent=sumTxt()}));
+    const ph=$('phIn');if(ph)ph.onchange=()=>{const f=ph.files[0];if(!f)return;const r=new FileReader();r.onload=async()=>{const u=await shrink(r.result);photos.push(u);draw()};r.readAsDataURL(f)};
+    $('save').onclick=()=>save(false);$('cancel').onclick=()=>{if(!busy)close()};
+  };
+  const save=async(allOk)=>{
+    if(busy)return;
+    const bad=st.findIndex((s,i)=>(s.sel==='broke'||s.sel==='miss')&&!((s.sel==='broke'?s.broke:s.miss)>=1&&(s.sel==='broke'?s.broke:s.miss)<=p.items[i].q));
+    if(bad>=0){flash('اكتب عدد القطع '+(st[bad].sel==='broke'?'المكسورة':'الناقصة')+' في «'+p.items[bad].n+'» (من 1 إلى '+p.items[bad].q+')','var(--red)');const f=$('n'+bad);if(f)f.focus();return}
+    const anyBroke=st.some(s=>s.sel==='broke');
+    if(anyBroke&&!photos.length&&!keep.length){flash('يرجى تصوير الكسر قبل الحفظ','var(--red)');return}
+    const anyMiss=st.some(s=>s.sel==='miss');
+    const res=anyBroke&&anyMiss?'كسر ونقص':anyBroke?'كسر':anyMiss?'نقص':'سليم';
+    const det=p.items.map((it,i)=>{const s=st[i];if(s.sel==='broke')return it.n+' × '+it.q+': '+s.broke+' مكسورة · '+(it.q-s.broke)+' سليمة';if(s.sel==='miss')return it.n+' × '+it.q+': '+s.miss+' ناقصة · '+(it.q-s.miss)+' موجودة';return it.n+' × '+it.q+': سليم'}).join(' | ')||'—';
+    const data=JSON.stringify(st.map(s=>({b:s.sel==='broke'?s.broke:0,m:s.sel==='miss'?s.miss:0})));
+    if(!anyBroke)keep=[];
+    const btn=allOk?$('allOk'):$('save');const old=btn.textContent;btn.disabled=true;btn.textContent=photos.length?'جاري رفع الصور والحفظ…':'جاري الحفظ…';
+    const r=await send({code:p.code,mid:p.mid,res,det,data,keep,photos:(anyBroke||!p.items.length)?photos.map(u=>u.split(',')[1]):[]},btn);
+    if(!r){btn.disabled=false;btn.textContent=old;return}
+    got[p.code]={mid:p.mid,res,det,data,photos:r.photos||[],day:r.day,time:r.time};
+    close();render();const s=stat(got[p.code]);
+    flash(s==='ok'?'✓ تم حفظ الطرد '+p.code+' · سليم':s==='broke'?'💥 تم حفظ الطرد '+p.code+' · يوجد كسر':'⚠️ تم حفظ الطرد '+p.code+' · يوجد نقص',s==='ok'?'var(--ok)':s==='broke'?'var(--red)':'var(--warn)');
+  };
+  draw();
+}
+
+$('rLt').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;view=b.dataset.v;render()});
+$('rList').addEventListener('click',e=>{const r=e.target.closest('[data-open]');if(r){const p=find(r.dataset.open);if(p)check(p)}});
+let cur='new';
+const tab=t=>{cur=t;$('tNew').setAttribute('aria-selected',t==='new');$('tRet').setAttribute('aria-selected',t==='ret');$('pNew').hidden=t!=='new';$('pRet').hidden=t!=='ret';try{localStorage.setItem('nh-tab',t)}catch(e){};if(t==='ret')load()};
+$('tNew').onclick=()=>tab('new');$('tRet').onclick=()=>tab('ret');
+NH.onRetCode=onCode;
+let t0='new';try{t0=localStorage.getItem('nh-tab')||'new'}catch(e){}
+tab(t0==='ret'?'ret':'new');
+setInterval(()=>{if(cur==='ret'&&!document.hidden&&$('rsheet').hidden)load()},60000);
 }
 </script>
 </body>
