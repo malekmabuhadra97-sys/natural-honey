@@ -459,7 +459,7 @@ function logout(){PIN='';try{localStorage.removeItem('nh-pin')}catch(e){};$('pin
 async function tryPin(v){
   $('pinMsg').textContent='جاري التحقق…';
   try{const r=await api({action:'ping',pin:v});
-    if(r.ok){PIN=v;try{localStorage.setItem('nh-pin',v)}catch(e){};$('pinCard').hidden=true;$('app').hidden=false;$('pinMsg').textContent='';await rollDay();await loadPending();if(S.items.length)queueSync()}
+    if(r.ok){PIN=v;try{localStorage.setItem('nh-pin',v)}catch(e){};$('pinCard').hidden=true;$('app').hidden=false;$('pinMsg').textContent='';if(window.NH&&NH.afterLogin)NH.afterLogin();await rollDay();await loadPending();if(S.items.length)queueSync()}
     else $('pinMsg').textContent='الرمز غلط';
   }catch(e){$('pinMsg').textContent='ما قدرناش نتصل، تأكد من النت'}
 }
@@ -516,7 +516,6 @@ function render(){
 }
 function open(h){$('rsheetIn').innerHTML=h;$('rsheet').hidden=false;document.body.style.overflow='hidden'}
 function close(){$('rsheet').hidden=true;document.body.style.overflow=''}
-$('rsheet').addEventListener('click',e=>{if(e.target.id==='rsheet'&&!busy)close()});
 
 /* 1) الكود من الكاميرا */
 function onCode(c){
@@ -567,7 +566,8 @@ async function send(body,btn){
     flash(r.error==='drive'?'ما قدرناش نحفظ الصور. بلّغ المشرف':'ما تحفظش، عاود','var(--red)');return null;
   }catch(e){busy=false;flash('ما فيش نت؟ ما تحفظش الفحص، عاود لما يرجع النت','var(--red)');return null}
 }
-function check(p){
+function check(p0){
+  const p=p0.items.length?p0:Object.assign({},p0,{items:[{n:'محتوى الطرد (ما انقراش من الكشف)',q:1}]});
   const prev=got[p.code];let pd=[];try{pd=prev&&prev.data?JSON.parse(prev.data):[]}catch(e){}
   const st=p.items.map((it,i)=>{const d=pd[i]||{};const b=+d.b||0,m=+d.m||0;return {broke:b,miss:m,sel:b?'broke':m?'miss':'ok'}});
   const photos=[];let keep=prev?(prev.photos||[]).slice():[];
@@ -586,7 +586,7 @@ function check(p){
       ${sel!=='ok'?`<div class="rcnt"><label for="n${i}" style="margin:0">اكتب عدد القطع ${sel==='broke'?'المكسورة':'الناقصة'}:</label><input class="rnum" id="n${i}" data-i="${i}" data-f="${sel}" type="number" inputmode="numeric" min="1" max="${it.q}" value="${v||''}" placeholder="0" style="border-color:${v>=1&&v<=it.q?'var(--ok)':'var(--red)'}" aria-describedby="h${i}"><span class="t">من ${it.q}</span></div>
       <p id="h${i}" style="margin:6px 0 0;font-weight:800;display:flex;gap:12px;flex-wrap:wrap">${split(it.q,v,sel)}</p>`:''}
     </div>`}).join('')}
-    ${st.some(s=>s.sel==='broke')||!p.items.length?`<div class="rprod"><div class="h"><span>📷 صور الكسر</span></div><div class="rph">${keep.length?`<span class="old">✓ ${keep.length} صورة محفوظة</span>`:''}${photos.map(u=>`<img src="${u}" alt="صورة الكسر">`).join('')}<label>📷 ${keep.length||photos.length?'إضافة صورة':'تصوير الكسر'}<input type="file" accept="image/*" capture="environment" id="phIn" hidden></label></div>
+    ${st.some(s=>s.sel!=='ok')?`<div class="rprod"><div class="h"><span>📷 ${st.some(s=>s.sel==='broke')?'صور الكسر':'صورة (اختياري)'}</span></div><div class="rph">${keep.length?`<span class="old">✓ ${keep.length} صورة محفوظة</span>`:''}${photos.map(u=>`<img src="${u}" alt="صورة الكسر">`).join('')}<label>📷 ${keep.length||photos.length?'إضافة صورة':'تصوير الكسر'}<input type="file" accept="image/*" capture="environment" id="phIn" hidden></label></div>
       ${keep.length||photos.length?'<p class="t" style="margin:6px 0 0">✓ تم إرفاق الصورة</p>':(st.some(s=>s.sel==='broke')?'<p style="color:var(--red);font-weight:800;margin:6px 0 0">مطلوب: صورة واضحة تُظهر الكسر</p>':'')}</div>`:''}
     <p class="t" id="sum" style="margin:12px 0 0;font-weight:800">${sumTxt()}</p>
     <button class="btn rbig" id="save" style="background:var(--navy)">حفظ الفحص</button>
@@ -608,9 +608,9 @@ function check(p){
     const res=anyBroke&&anyMiss?'كسر ونقص':anyBroke?'كسر':anyMiss?'نقص':'سليم';
     const det=p.items.map((it,i)=>{const s=st[i];if(s.sel==='broke')return it.n+' × '+it.q+': '+s.broke+' مكسورة · '+(it.q-s.broke)+' سليمة';if(s.sel==='miss')return it.n+' × '+it.q+': '+s.miss+' ناقصة · '+(it.q-s.miss)+' موجودة';return it.n+' × '+it.q+': سليم'}).join(' | ')||'—';
     const data=JSON.stringify(st.map(s=>({b:s.sel==='broke'?s.broke:0,m:s.sel==='miss'?s.miss:0})));
-    if(!anyBroke)keep=[];
+    if(res==='سليم')keep=[];
     const btn=allOk?$('allOk'):$('save');const old=btn.textContent;btn.disabled=true;btn.textContent=photos.length?'جاري رفع الصور والحفظ…':'جاري الحفظ…';
-    const r=await send({code:p.code,mid:p.mid,res,det,data,keep,photos:(anyBroke||!p.items.length)?photos.map(u=>u.split(',')[1]):[]},btn);
+    const r=await send({code:p.code,mid:p.mid,res,det,data,keep,photos:res==='سليم'?[]:photos.map(u=>u.split(',')[1])},btn);
     if(!r){btn.disabled=false;btn.textContent=old;return}
     got[p.code]={mid:p.mid,res,det,data,photos:r.photos||[],day:r.day,time:r.time};
     close();render();const s=stat(got[p.code]);
@@ -625,6 +625,7 @@ let cur='new';
 const tab=t=>{cur=t;$('tNew').setAttribute('aria-selected',t==='new');$('tRet').setAttribute('aria-selected',t==='ret');$('pNew').hidden=t!=='new';$('pRet').hidden=t!=='ret';try{localStorage.setItem('nh-tab',t)}catch(e){};if(t==='ret')load()};
 $('tNew').onclick=()=>tab('new');$('tRet').onclick=()=>tab('ret');
 NH.onRetCode=onCode;
+NH.afterLogin=()=>{if(cur==='ret')load()};
 let t0='new';try{t0=localStorage.getItem('nh-tab')||'new'}catch(e){}
 tab(t0==='ret'?'ret':'new');
 setInterval(()=>{if(cur==='ret'&&!document.hidden&&$('rsheet').hidden)load()},60000);

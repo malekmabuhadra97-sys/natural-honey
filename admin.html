@@ -722,7 +722,8 @@ async function savePdf(btn){
   document.body.appendChild(host);
   try{
     await Promise.all([...host.querySelectorAll('img')].map(im=>im.complete?0:new Promise(res=>{im.onload=im.onerror=res})));
-    const S=2,PH=1123,TOP=30,BOT=50;
+    const PH=1123,TOP=30,BOT=50;
+    const S=Math.max(1,Math.min(2,Math.sqrt(15e6/(794*Math.max(1,host.scrollHeight)))));
     const cv=await html2canvas(host,{scale:S,backgroundColor:'#ffffff'});
     const tops=[...host.querySelectorAll('.b')].map(b=>({t:b.offsetTop,h:b.offsetHeight}));
     const pages=[];let start=0;
