@@ -172,7 +172,7 @@ table.rep tr.y td:nth-child(4){color:var(--ok)}table.rep tr.n td:nth-child(4){co
 </div><!-- /aNew -->
 <div id="aRet" role="tabpanel" hidden>
 <style>
-.rkp{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;text-align:center;margin:8px 0}
+.rkp{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px;text-align:center;margin:8px 0}
 @media(max-width:600px){.rkp{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .rkp div{background:var(--bg);border-radius:12px;padding:10px 4px}
 .rkp b{display:block;font-size:30px;line-height:1.05;font-weight:800}
@@ -520,7 +520,7 @@ const ask=(t,y)=>NHA.ask(t,y);
 let M=[],P=[],R={},sel='',pend=null,IMG={},RALL=true;
 $('rDay').value=today();
 const rd=()=>RALL?'':($('rDay').value||today());
-const stat=r=>!r?null:(r.res==='كسر'||r.res==='كسر ونقص')?'broke':r.res==='نقص'?'miss':r.res==='غير مسجل'?'extra':'ok';
+const stat=r=>!r?null:r.res==='غير مسجل'?'extra':/كسر/.test(r.res||'')?'broke':/مختلف/.test(r.res||'')?'diff':/نقص/.test(r.res||'')?'miss':'ok';
 function parseItems(t){return String(t||'').split(' | ').map(x=>{const m=x.match(/^(.*) × (\d+)$/);return m?{n:m[1].trim(),q:+m[2]}:null}).filter(Boolean)}
 
 /* قراءة كشف الرواجع من PDF النورس (نص الصفحة ومواقعه) */
@@ -597,25 +597,25 @@ function renderDash(){
   const inMan=P.filter(p=>ids.has(p.mid));
   const recvd=Object.keys(R).filter(c=>!d||R[c].day===d);
   const st=c=>stat(R[c]);
-  const k=[['كشوف مرفوعة',ms.length,''],['طرود في الكشوف',inMan.length,''],['تم استلامه',recvd.filter(c=>st(c)!=='extra').length,'var(--navy)'],['وصل سليم',recvd.filter(c=>st(c)==='ok').length,'var(--ok)'],['به كسر',recvd.filter(c=>st(c)==='broke').length,'var(--red)'],['به نقص',recvd.filter(c=>st(c)==='miss').length,'var(--warn)'],['لم يصل',inMan.filter(p=>!R[p.code]).length,''],['غير مسجّل',recvd.filter(c=>st(c)==='extra').length,'var(--warn)']];
-  $('rKpi').style.gridTemplateColumns='repeat(4,minmax(0,1fr))';
+  const k=[['كشوف مرفوعة',ms.length,''],['طرود في الكشوف',inMan.length,''],['تم استلامه',recvd.filter(c=>st(c)!=='extra').length,'var(--navy)'],['وصل سليم',recvd.filter(c=>st(c)==='ok').length,'var(--ok)'],['به كسر',recvd.filter(c=>st(c)==='broke').length,'var(--red)'],['به نقص',recvd.filter(c=>st(c)==='miss').length,'var(--warn)'],['منتج مختلف',recvd.filter(c=>st(c)==='diff').length,'#6b3fa0'],['لم يصل',inMan.filter(p=>!R[p.code]).length,''],['غير مسجّل',recvd.filter(c=>st(c)==='extra').length,'var(--warn)']];
+  $('rKpi').style.gridTemplateColumns='repeat(auto-fill,minmax(120px,1fr))';
   $('rKpi').innerHTML=k.map(([t,n,c])=>`<div><b${c?` style="color:${c}"`:''}>${n}</b><span>${t}</span></div>`).join('');
   $('rAllD').setAttribute('aria-pressed',RALL);$('rDay').disabled=RALL;$('rPrevD').disabled=RALL;$('rNextD').disabled=RALL;
   $('rNote').textContent=RALL?'كل الأيام · «لم يصل» محسوب على كل الكشوف المرفوعة':('يوم '+d+' · الكشوف المرفوعة في اليوم هذا، والطرود اللي استُلمت فيه');
   $('rDayRep').hidden=RALL;$('rDayRep').textContent='📋 كشف استلام يوم '+d;
 }
 const extras=()=>Object.keys(R).filter(c=>stat(R[c])==='extra');
-function counts(list){const ins=list.filter(p=>R[p.code]);return {all:list.length,ok:ins.filter(p=>stat(R[p.code])==='ok').length,broke:ins.filter(p=>stat(R[p.code])==='broke').length,miss:ins.filter(p=>stat(R[p.code])==='miss').length,left:list.length-ins.length}}
+function counts(list){const ins=list.filter(p=>R[p.code]);return {all:list.length,ok:ins.filter(p=>stat(R[p.code])==='ok').length,broke:ins.filter(p=>stat(R[p.code])==='broke').length,diff:ins.filter(p=>stat(R[p.code])==='diff').length,miss:ins.filter(p=>stat(R[p.code])==='miss').length,left:list.length-ins.length}}
 function renderMan(){
   const ms=scopeM();
   if(!ms.length){$('rMan').innerHTML=`<p class="t">${M.length?'ما فيش كشوف رواجع انرفعت يوم '+esc(rd())+'. اختار يوم ثاني أو اضغط «كل الأيام».':'ما فيش كشوف رواجع مرفوعة لسه. ارفع أول كشف من فوق.'}</p>`;return}
-  $('rMan').innerHTML=`<div class="scroll" style="max-height:340px"><table><thead><tr><th>المهمة</th><th>الملف</th><th>تاريخ الرفع</th><th>الطرود</th><th>سليم</th><th>كسر</th><th>نقص</th><th>لم يصل</th><th></th></tr></thead><tbody>${ms.slice().reverse().map(m=>{const k=counts(parcelsOf(m.id));return `<tr style="${sel===m.id?'background:light-dark(#eef4ff,#14213b)':''}"><td><b>${esc(m.task||'—')}</b></td><td>${esc(m.name)}</td><td>${esc(m.day)} ${esc(m.time)}</td><td>${k.all}</td><td style="color:var(--ok);font-weight:800">${k.ok}</td><td style="color:var(--red);font-weight:800">${k.broke}</td><td style="color:var(--warn);font-weight:800">${k.miss}</td><td>${k.left}</td><td style="white-space:nowrap"><button class="dchip rView" data-id="${esc(m.id)}" aria-pressed="${sel===m.id}">عرض</button> <button class="dchip rPdfRow" data-id="${esc(m.id)}">⬇ PDF</button> <button class="del rDel" data-id="${esc(m.id)}" data-n="${esc(m.task||m.name)}">حذف</button></td></tr>`}).join('')}</tbody></table></div>
+  $('rMan').innerHTML=`<div class="scroll" style="max-height:340px"><table><thead><tr><th>المهمة</th><th>الملف</th><th>تاريخ الرفع</th><th>الطرود</th><th>سليم</th><th>كسر</th><th>نقص</th><th>مختلف</th><th>لم يصل</th><th></th></tr></thead><tbody>${ms.slice().reverse().map(m=>{const k=counts(parcelsOf(m.id));return `<tr style="${sel===m.id?'background:light-dark(#eef4ff,#14213b)':''}"><td><b>${esc(m.task||'—')}</b></td><td>${esc(m.name)}</td><td>${esc(m.day)} ${esc(m.time)}</td><td>${k.all}</td><td style="color:var(--ok);font-weight:800">${k.ok}</td><td style="color:var(--red);font-weight:800">${k.broke}</td><td style="color:var(--warn);font-weight:800">${k.miss}</td><td style="color:#6b3fa0;font-weight:800">${k.diff}</td><td>${k.left}</td><td style="white-space:nowrap"><button class="dchip rView" data-id="${esc(m.id)}" aria-pressed="${sel===m.id}">عرض</button> <button class="dchip rPdfRow" data-id="${esc(m.id)}">⬇ PDF</button> <button class="del rDel" data-id="${esc(m.id)}" data-n="${esc(m.task||m.name)}">حذف</button></td></tr>`}).join('')}</tbody></table></div>
   ${ms.length>1?`<button class="dchip rView" data-id="all" aria-pressed="${sel==='all'}" style="margin-top:8px">كل الكشوف مع بعض</button>`:''}`;
 }
 function itemsTxt(p){return p.items.map(i=>i.n+' × '+i.q).join(' + ')}
 function report(id){
   const list=parcelsOf(id);const ins=list.filter(p=>R[p.code]);const isDay=id.startsWith('day:');
-  return {isDay,list,ok:ins.filter(p=>stat(R[p.code])==='ok'),broke:ins.filter(p=>stat(R[p.code])==='broke'),miss:ins.filter(p=>stat(R[p.code])==='miss'),left:list.filter(p=>!R[p.code]),extra:isDay?extras().filter(c=>R[c].day===id.slice(4)):extras(),
+  return {isDay,list,ok:ins.filter(p=>stat(R[p.code])==='ok'),broke:ins.filter(p=>stat(R[p.code])==='broke'),diff:ins.filter(p=>stat(R[p.code])==='diff'),miss:ins.filter(p=>stat(R[p.code])==='miss'),left:list.filter(p=>!R[p.code]),extra:isDay?extras().filter(c=>R[c].day===id.slice(4)):extras(),
     title:id==='all'?'كل كشوف الرواجع':id.startsWith('day:')?'استلام يوم '+id.slice(4):'المهمة '+((M.find(m=>m.id===id)||{}).task||'—')};
 }
 function photoHtml(ids,big){return ids.map(id=>IMG[id]?`<img src="${IMG[id]}" data-z="${esc(id)}" alt="صورة الكسر"${big?' style="width:150px;height:150px"':''}>`:`<span class="ph0">جاري التحميل…</span>`).join('')}
@@ -627,14 +627,15 @@ function renderRep(){
   const sec=(t,c,arr,f)=>`<h3 class="rsec" style="color:${c}">${t} (${arr.length})</h3>`+(arr.length?arr.map(f).join(''):'<p class="t" style="margin:0">لا يوجد</p>');
   const base=p=>`<div class="c">${esc(p.code)}</div><div class="i"><div>${esc(p.name)} · ${esc(p.city)} · <span dir="ltr">${esc(p.phone)}</span>${p.type==='مدفوع'?' · <b style="color:var(--warn)">مدفوع</b>':''}</div>`;
   $('rRep').innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h2 style="margin:0">كشف مطابقة الرواجع · ${esc(r.title)}</h2><button class="btn" id="rPdfBtn" style="background:var(--navy);color:#fff">⬇ حفظ الكشف PDF</button></div>
-  <div class="rkp"><div><b>${r.list.length}</b><span>${r.isDay?'استُلم في اليوم':'في الكشف'}</span></div><div><b style="color:var(--ok)">${r.ok.length}</b><span>وصل سليم</span></div><div><b style="color:var(--red)">${r.broke.length}</b><span>وصل وبه كسر</span></div><div><b style="color:var(--warn)">${r.miss.length}</b><span>وصل وبه نقص</span></div><div><b>${r.left.length}</b><span>لم يصل</span></div></div>
+  <div class="rkp"><div><b>${r.list.length}</b><span>${r.isDay?'استُلم في اليوم':'في الكشف'}</span></div><div><b style="color:var(--ok)">${r.ok.length}</b><span>وصل سليم</span></div><div><b style="color:var(--red)">${r.broke.length}</b><span>وصل وبه كسر</span></div><div><b style="color:var(--warn)">${r.miss.length}</b><span>وصل وبه نقص</span></div><div><b style="color:#6b3fa0">${r.diff.length}</b><span>منتج مختلف</span></div><div><b>${r.left.length}</b><span>لم يصل</span></div></div>
   <p id="rPdfMsg" style="margin:0;font-weight:700"></p>
   ${sec('💥 وصل وبه كسر','var(--red)',r.broke,p=>`<div class="rr">${base(p)}<div>${esc(R[p.code].det).replace(/ \| /g,'<br>')}</div><div class="t">استُلم ${esc(R[p.code].day)} ${esc(R[p.code].time)}</div><div class="rph">${photoHtml(R[p.code].photos)}</div></div>${rec(p)}</div>`)}
+  ${sec('⇄ وصل بمنتج مختلف','#6b3fa0',r.diff,p=>`<div class="rr">${base(p)}<div>${esc(R[p.code].det).replace(/ \| /g,'<br>')}</div><div class="t">استُلم ${esc(R[p.code].day)} ${esc(R[p.code].time)}</div><div class="rph">${photoHtml(R[p.code].photos)}</div></div>${rec(p)}</div>`)}
   ${sec('⚠️ وصل وبه نقص','var(--warn)',r.miss,p=>`<div class="rr">${base(p)}<div>${esc(R[p.code].det).replace(/ \| /g,'<br>')}</div><div class="t">استُلم ${esc(R[p.code].day)} ${esc(R[p.code].time)}</div></div>${rec(p)}</div>`)}
   ${r.isDay?'':sec('🔴 مسجّل في الكشف ولم يصل','var(--red)',r.left,p=>`<div class="rr">${base(p)}<div class="t">${esc(itemsTxt(p))}</div></div></div>`)}
   ${sec('🟠 وصل وغير مسجّل في أي كشف','var(--warn)',r.extra,c=>`<div class="rr"><div class="c">${esc(c)}</div><div class="i t">استُلم ${esc(R[c].day)} ${esc(R[c].time)}</div><button class="dscan rUndo" data-c="${esc(c)}">حذف</button></div>`)}
   ${sec('✅ وصل سليم','var(--ok)',r.ok,p=>`<div class="rr">${base(p)}<div class="t">${esc(itemsTxt(p))} · استُلم ${esc(R[p.code].day)}</div></div>${rec(p)}</div>`)}`;
-  loadPhotos(r.broke.flatMap(p=>R[p.code].photos||[]));
+  loadPhotos(r.broke.concat(r.diff).flatMap(p=>R[p.code].photos||[]));
 }
 async function loadPhotos(ids){
   const need=[...new Set(ids)].filter(id=>!IMG[id]);
@@ -643,7 +644,7 @@ async function loadPhotos(ids){
   }
   if(need.length){const y=window.scrollY;renderRepPhotos();window.scrollTo(0,y)}
 }
-function renderRepPhotos(){document.querySelectorAll('#rRep .rph').forEach(()=>{});const r=report(sel);const boxes=document.querySelectorAll('#rRep .rph');r.broke.forEach((p,k)=>{if(boxes[k])boxes[k].innerHTML=photoHtml(R[p.code].photos||[])})}
+function renderRepPhotos(){document.querySelectorAll('#rRep .rph').forEach(()=>{});const r=report(sel);const boxes=document.querySelectorAll('#rRep .rph');r.broke.concat(r.diff).forEach((p,k)=>{if(boxes[k])boxes[k].innerHTML=photoHtml(R[p.code].photos||[])})}
 
 $('rMan').addEventListener('click',e=>{
   const v=e.target.closest('.rView');if(v){sel=v.dataset.id;renderMan();renderRep();$('rRepCard').scrollIntoView({behavior:'smooth',block:'start'});return}
@@ -699,7 +700,7 @@ $('rOk').onclick=async()=>{
 async function savePdf(btn){
   if(!window.html2canvas||!window.jspdf){($('rPdfMsg')||$('rArchMsg')).textContent='أدوات PDF ما تحمّلتش، حدّث الصفحة';return}
   const r=report(sel);const old=btn.textContent;btn.disabled=true;btn.textContent='جاري التجهيز…';
-  await loadPhotos(r.broke.flatMap(p=>R[p.code].photos||[]));
+  await loadPhotos(r.broke.concat(r.diff).flatMap(p=>R[p.code].photos||[]));
   const host=document.createElement('div');
   host.style.cssText='position:fixed;left:-10000px;top:0;width:794px;background:#fff;color:#111;direction:rtl;font:14px/1.45 Tajawal,Tahoma,sans-serif';
   const blk=(h)=>`<div class="b" style="padding:0 44px">${h}</div>`;
@@ -707,9 +708,11 @@ async function savePdf(btn){
   const head=(t,c,n)=>blk(`<div style="margin:14px 0 4px;font-size:17px;font-weight:800;color:${c}">${t} (${n})</div>`);
   const stamp=today()+' '+new Date().toLocaleTimeString('ar-LY',{hour:'2-digit',minute:'2-digit'});
   let h=`<div class="b" style="padding:40px 44px 0"><div style="border-bottom:4px solid #d71920;padding-bottom:8px;margin-bottom:12px"><div style="font-size:24px;font-weight:800">كشف مطابقة الرواجع · ${esc(r.title)}</div><div style="color:#555">مطابقة الطرود الراجعة مع كشف شركة التوصيل وفحص المنتجات · ${esc(stamp)}</div></div>
-    <div style="display:flex;gap:8px;margin-bottom:6px">${[[r.isDay?'استُلم':'في الكشف',r.list.length,'#13254a'],['وصل سليم',r.ok.length,'#1a8f4c'],['به كسر',r.broke.length,'#d71920'],['به نقص',r.miss.length,'#b26a00'],['لم يصل',r.left.length,'#555']].map(([t,n,c])=>`<div style="flex:1;background:${c};color:#fff;border-radius:10px;padding:8px 10px;font-weight:800">${t}<div style="font-size:24px">${n}</div></div>`).join('')}</div></div>`;
+    <div style="display:flex;gap:8px;margin-bottom:6px">${[[r.isDay?'استُلم':'في الكشف',r.list.length,'#13254a'],['وصل سليم',r.ok.length,'#1a8f4c'],['به كسر',r.broke.length,'#d71920'],['به نقص',r.miss.length,'#b26a00'],['مختلف',r.diff.length,'#6b3fa0'],['لم يصل',r.left.length,'#555']].map(([t,n,c])=>`<div style="flex:1;background:${c};color:#fff;border-radius:10px;padding:8px 10px;font-weight:800">${t}<div style="font-size:24px">${n}</div></div>`).join('')}</div></div>`;
   h+=head('💥 وصل وبه كسر','#d71920',r.broke.length);
   r.broke.forEach(p=>{h+=line(p,`<div>${esc(R[p.code].det).replace(/ \| /g,'<br>')}</div><div style="color:#666;font-size:12px">استُلم ${esc(R[p.code].day)} ${esc(R[p.code].time)}</div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px">${(R[p.code].photos||[]).filter(id=>IMG[id]).map(id=>`<img src="${IMG[id]}" style="width:150px;height:150px;object-fit:cover;border-radius:6px;border:2px solid #d71920">`).join('')}</div>`)});
+  h+=head('⇄ وصل بمنتج مختلف','#6b3fa0',r.diff.length);
+  r.diff.forEach(p=>{h+=line(p,`<div>${esc(R[p.code].det).replace(/ \| /g,'<br>')}</div><div style="color:#666;font-size:12px">استُلم ${esc(R[p.code].day)} ${esc(R[p.code].time)}</div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px">${(R[p.code].photos||[]).filter(id=>IMG[id]).map(id=>`<img src="${IMG[id]}" style="width:150px;height:150px;object-fit:cover;border-radius:6px;border:2px solid #6b3fa0">`).join('')}</div>`)});
   h+=head('⚠️ وصل وبه نقص','#b26a00',r.miss.length);
   r.miss.forEach(p=>{h+=line(p,`<div>${esc(R[p.code].det).replace(/ \| /g,'<br>')}</div>`)});
   if(!r.isDay)h+=head('🔴 مسجّل في الكشف ولم يصل','#d71920',r.left.length);
