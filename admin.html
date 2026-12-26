@@ -44,6 +44,17 @@ header p{margin:0;font-size:13px;opacity:.8}
 </section>
 
 <div id="app" hidden>
+<style>
+.aseg{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:5px;margin-bottom:14px}
+.aseg button{min-height:52px;border:0;border-radius:10px;background:transparent;color:var(--mut);font:800 17px Tajawal,system-ui,sans-serif;cursor:pointer}
+.aseg button[aria-selected=true]{background:var(--red);color:#fff}
+.aseg button:focus-visible{outline:3px solid var(--navy);outline-offset:2px}
+</style>
+<div class="aseg" role="tablist" aria-label="أقسام الأدمن">
+  <button role="tab" id="aTNew" aria-selected="true" aria-controls="aNew">📦 تجهيز الطلبيات</button>
+  <button role="tab" id="aTRet" aria-selected="false" aria-controls="aRet">↩ الرواجع</button>
+</div>
+<div id="aNew" role="tabpanel">
 
 <style>
 .dbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:12px}
@@ -158,6 +169,8 @@ table.rep tr.y td:nth-child(4){color:var(--ok)}table.rep tr.n td:nth-child(4){co
   </details>
 </section>
 
+</div><!-- /aNew -->
+<div id="aRet" role="tabpanel" hidden>
 <style>
 .rkp{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;text-align:center;margin:8px 0}
 @media(max-width:600px){.rkp{grid-template-columns:repeat(3,minmax(0,1fr))}}
@@ -175,9 +188,23 @@ table.rep tr.y td:nth-child(4){color:var(--ok)}table.rep tr.n td:nth-child(4){co
 #rZoom img{max-width:94vw;max-height:90vh;border-radius:10px}
 </style>
 <section class="card" id="retCard">
-  <div class="step">↩ الرواجع</div>
-  <h2 style="margin-bottom:4px">كشوف الرواجع</h2>
-  <p class="t" style="margin:0 0 10px">ارفع كشف الطرود الراجعة (PDF من النورس). الموظف يطابق كل طرد ويفحصه من قسم «الرواجع» في صفحته، وهنا يطلع كشف المطابقة.</p>
+  <div class="step">↩ لوحة الرواجع</div>
+  <div class="dbar">
+    <label for="rDay">اليوم</label>
+    <button class="dnav" id="rPrevD" aria-label="اليوم اللي قبل">‹</button>
+    <input type="date" id="rDay">
+    <button class="dnav" id="rNextD" aria-label="اليوم اللي بعد">›</button>
+    <button class="dchip" id="rToday">اليوم</button>
+    <button class="dchip" id="rAllD" aria-pressed="true">كل الأيام</button>
+  </div>
+  <div class="rkp" id="rKpi"></div>
+  <p class="t" id="rNote" style="margin:4px 0 0"></p>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn" id="rDayRep" style="background:var(--navy);color:#fff">📋 كشف استلام اليوم</button></div>
+</section>
+
+<section class="card">
+  <div class="step">رفع كشف رواجع</div>
+  <p class="t" style="margin:0 0 10px">ارفع «كشف الطرود المرتجعة» (PDF من النورس). الموظف يطابق كل طرد ويفحصه من قسم «الرواجع» في صفحته.</p>
   <div class="drop">
     <button class="btn" id="rPick" style="background:var(--navy);color:#fff">📄 رفع كشف رواجع PDF</button>
     <input type="file" id="rPdf" accept="application/pdf" hidden>
@@ -192,9 +219,19 @@ table.rep tr.y td:nth-child(4){color:var(--ok)}table.rep tr.n td:nth-child(4){co
     </div>
   </div>
   <p id="rMsg" style="margin:10px 0 0;font-weight:700"></p>
-  <div id="rMan" style="margin-top:12px"></div>
-  <div id="rRep" style="margin-top:12px"></div>
 </section>
+
+<section class="card">
+  <div class="step">أرشيف كشوف المطابقة</div>
+  <p class="t" style="margin:0 0 8px">كل كشف رواجع انرفع، وحالة طروده. «عرض» يفتح كشف المطابقة تحت، و«⬇ PDF» يحفظه مباشرة.</p>
+  <div id="rMan"></div>
+  <p id="rArchMsg" style="margin:8px 0 0;font-weight:700"></p>
+</section>
+
+<section class="card" id="rRepCard" hidden>
+  <div id="rRep"></div>
+</section>
+</div><!-- /aRet -->
 <div id="rZoom" hidden><img alt="صورة الكسر"></div>
 
 </div>
@@ -480,7 +517,9 @@ const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const pin=()=>window.NHA&&NHA.pin();
 const post=b=>fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({pin:pin()},b))}).then(r=>r.json());
 const ask=(t,y)=>NHA.ask(t,y);
-let M=[],P=[],R={},sel='',pend=null,IMG={};
+let M=[],P=[],R={},sel='',pend=null,IMG={},RALL=true;
+$('rDay').value=today();
+const rd=()=>RALL?'':($('rDay').value||today());
 const stat=r=>!r?null:(r.res==='كسر'||r.res==='كسر ونقص')?'broke':r.res==='نقص'?'miss':r.res==='غير مسجل'?'extra':'ok';
 function parseItems(t){return String(t||'').split(' | ').map(x=>{const m=x.match(/^(.*) × (\d+)$/);return m?{n:m[1].trim(),q:+m[2]}:null}).filter(Boolean)}
 
@@ -546,38 +585,53 @@ async function load(){
   try{const r=await fetch(API+'?'+new URLSearchParams({action:'ret',pin:pin()})).then(x=>x.json());
     if(!r.ok)return;
     M=r.manifests||[];P=(r.parcels||[]).map(a=>({mid:a[0],code:a[1],type:a[2],name:a[3],city:a[4],phone:a[5],items:parseItems(a[6]),date:a[7]}));R=r.recv||{};
-    if(sel&&sel!=='all'&&!M.some(m=>m.id===sel))sel='';
-    if(!sel&&M.length)sel=M[M.length-1].id;
-    renderMan();renderRep();
+    if(sel&&sel!=='all'&&!sel.startsWith('day:')&&!M.some(m=>m.id===sel))sel='';
+    renderAll();
   }catch(e){$('rMsg').textContent='ما قدرناش نجيب الرواجع، تأكد من النت'}
 }
-const parcelsOf=id=>id==='all'?P:P.filter(p=>p.mid===id);
+const parcelsOf=id=>id==='all'?P:id.startsWith('day:')?P.filter(p=>R[p.code]&&R[p.code].day===id.slice(4)):P.filter(p=>p.mid===id);
+const scopeM=()=>RALL?M:M.filter(m=>m.day===rd());
+function renderAll(){renderDash();renderMan();renderRep()}
+function renderDash(){
+  const d=rd(),ms=scopeM(),ids=new Set(ms.map(m=>m.id));
+  const inMan=P.filter(p=>ids.has(p.mid));
+  const recvd=Object.keys(R).filter(c=>!d||R[c].day===d);
+  const st=c=>stat(R[c]);
+  const k=[['كشوف مرفوعة',ms.length,''],['طرود في الكشوف',inMan.length,''],['تم استلامه',recvd.filter(c=>st(c)!=='extra').length,'var(--navy)'],['وصل سليم',recvd.filter(c=>st(c)==='ok').length,'var(--ok)'],['به كسر',recvd.filter(c=>st(c)==='broke').length,'var(--red)'],['به نقص',recvd.filter(c=>st(c)==='miss').length,'var(--warn)'],['لم يصل',inMan.filter(p=>!R[p.code]).length,''],['غير مسجّل',recvd.filter(c=>st(c)==='extra').length,'var(--warn)']];
+  $('rKpi').style.gridTemplateColumns='repeat(4,minmax(0,1fr))';
+  $('rKpi').innerHTML=k.map(([t,n,c])=>`<div><b${c?` style="color:${c}"`:''}>${n}</b><span>${t}</span></div>`).join('');
+  $('rAllD').setAttribute('aria-pressed',RALL);$('rDay').disabled=RALL;$('rPrevD').disabled=RALL;$('rNextD').disabled=RALL;
+  $('rNote').textContent=RALL?'كل الأيام · «لم يصل» محسوب على كل الكشوف المرفوعة':('يوم '+d+' · الكشوف المرفوعة في اليوم هذا، والطرود اللي استُلمت فيه');
+  $('rDayRep').hidden=RALL;$('rDayRep').textContent='📋 كشف استلام يوم '+d;
+}
 const extras=()=>Object.keys(R).filter(c=>stat(R[c])==='extra');
 function counts(list){const ins=list.filter(p=>R[p.code]);return {all:list.length,ok:ins.filter(p=>stat(R[p.code])==='ok').length,broke:ins.filter(p=>stat(R[p.code])==='broke').length,miss:ins.filter(p=>stat(R[p.code])==='miss').length,left:list.length-ins.length}}
 function renderMan(){
-  if(!M.length){$('rMan').innerHTML='<p class="t">ما فيش كشوف رواجع مرفوعة.</p>';return}
-  $('rMan').innerHTML=`<div class="scroll" style="max-height:300px"><table><thead><tr><th>المهمة</th><th>الملف</th><th>تاريخ الرفع</th><th>الطرود</th><th>سليم</th><th>كسر</th><th>نقص</th><th>لم يصل</th><th></th></tr></thead><tbody>${M.slice().reverse().map(m=>{const k=counts(parcelsOf(m.id));return `<tr style="${sel===m.id?'background:light-dark(#eef4ff,#14213b)':''}"><td><b>${esc(m.task||'—')}</b></td><td>${esc(m.name)}</td><td>${esc(m.day)} ${esc(m.time)}</td><td>${k.all}</td><td style="color:var(--ok);font-weight:800">${k.ok}</td><td style="color:var(--red);font-weight:800">${k.broke}</td><td style="color:var(--warn);font-weight:800">${k.miss}</td><td>${k.left}</td><td style="white-space:nowrap"><button class="dchip rView" data-id="${esc(m.id)}" aria-pressed="${sel===m.id}">عرض الكشف</button> <button class="del rDel" data-id="${esc(m.id)}" data-n="${esc(m.task||m.name)}">حذف</button></td></tr>`}).join('')}</tbody></table></div>
-  ${M.length>1?`<button class="dchip rView" data-id="all" aria-pressed="${sel==='all'}" style="margin-top:8px">كل الكشوف مع بعض</button>`:''}`;
+  const ms=scopeM();
+  if(!ms.length){$('rMan').innerHTML=`<p class="t">${M.length?'ما فيش كشوف رواجع انرفعت يوم '+esc(rd())+'. اختار يوم ثاني أو اضغط «كل الأيام».':'ما فيش كشوف رواجع مرفوعة لسه. ارفع أول كشف من فوق.'}</p>`;return}
+  $('rMan').innerHTML=`<div class="scroll" style="max-height:340px"><table><thead><tr><th>المهمة</th><th>الملف</th><th>تاريخ الرفع</th><th>الطرود</th><th>سليم</th><th>كسر</th><th>نقص</th><th>لم يصل</th><th></th></tr></thead><tbody>${ms.slice().reverse().map(m=>{const k=counts(parcelsOf(m.id));return `<tr style="${sel===m.id?'background:light-dark(#eef4ff,#14213b)':''}"><td><b>${esc(m.task||'—')}</b></td><td>${esc(m.name)}</td><td>${esc(m.day)} ${esc(m.time)}</td><td>${k.all}</td><td style="color:var(--ok);font-weight:800">${k.ok}</td><td style="color:var(--red);font-weight:800">${k.broke}</td><td style="color:var(--warn);font-weight:800">${k.miss}</td><td>${k.left}</td><td style="white-space:nowrap"><button class="dchip rView" data-id="${esc(m.id)}" aria-pressed="${sel===m.id}">عرض</button> <button class="dchip rPdfRow" data-id="${esc(m.id)}">⬇ PDF</button> <button class="del rDel" data-id="${esc(m.id)}" data-n="${esc(m.task||m.name)}">حذف</button></td></tr>`}).join('')}</tbody></table></div>
+  ${ms.length>1?`<button class="dchip rView" data-id="all" aria-pressed="${sel==='all'}" style="margin-top:8px">كل الكشوف مع بعض</button>`:''}`;
 }
 function itemsTxt(p){return p.items.map(i=>i.n+' × '+i.q).join(' + ')}
 function report(id){
-  const list=parcelsOf(id);const ins=list.filter(p=>R[p.code]);
-  return {list,ok:ins.filter(p=>stat(R[p.code])==='ok'),broke:ins.filter(p=>stat(R[p.code])==='broke'),miss:ins.filter(p=>stat(R[p.code])==='miss'),left:list.filter(p=>!R[p.code]),extra:extras(),
-    title:id==='all'?'كل كشوف الرواجع':'المهمة '+((M.find(m=>m.id===id)||{}).task||'—')};
+  const list=parcelsOf(id);const ins=list.filter(p=>R[p.code]);const isDay=id.startsWith('day:');
+  return {isDay,list,ok:ins.filter(p=>stat(R[p.code])==='ok'),broke:ins.filter(p=>stat(R[p.code])==='broke'),miss:ins.filter(p=>stat(R[p.code])==='miss'),left:list.filter(p=>!R[p.code]),extra:isDay?extras().filter(c=>R[c].day===id.slice(4)):extras(),
+    title:id==='all'?'كل كشوف الرواجع':id.startsWith('day:')?'استلام يوم '+id.slice(4):'المهمة '+((M.find(m=>m.id===id)||{}).task||'—')};
 }
 function photoHtml(ids,big){return ids.map(id=>IMG[id]?`<img src="${IMG[id]}" data-z="${esc(id)}" alt="صورة الكسر"${big?' style="width:150px;height:150px"':''}>`:`<span class="ph0">جاري التحميل…</span>`).join('')}
 function renderRep(){
-  if(!sel||!M.length){$('rRep').innerHTML='';return}
+  $('rRepCard').hidden=!sel;
+  if(!sel){$('rRep').innerHTML='';return}
   const r=report(sel);
   const rec=p=>R[p.code]?`<button class="dscan rUndo" data-c="${esc(p.code)}" title="يرجع الطرد «لم يصل» والموظف يعاود يفحصه">إلغاء الاستلام</button>`:'';
   const sec=(t,c,arr,f)=>`<h3 class="rsec" style="color:${c}">${t} (${arr.length})</h3>`+(arr.length?arr.map(f).join(''):'<p class="t" style="margin:0">لا يوجد</p>');
   const base=p=>`<div class="c">${esc(p.code)}</div><div class="i"><div>${esc(p.name)} · ${esc(p.city)} · <span dir="ltr">${esc(p.phone)}</span>${p.type==='مدفوع'?' · <b style="color:var(--warn)">مدفوع</b>':''}</div>`;
   $('rRep').innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h2 style="margin:0">كشف مطابقة الرواجع · ${esc(r.title)}</h2><button class="btn" id="rPdfBtn" style="background:var(--navy);color:#fff">⬇ حفظ الكشف PDF</button></div>
-  <div class="rkp"><div><b>${r.list.length}</b><span>في الكشف</span></div><div><b style="color:var(--ok)">${r.ok.length}</b><span>وصل سليم</span></div><div><b style="color:var(--red)">${r.broke.length}</b><span>وصل وبه كسر</span></div><div><b style="color:var(--warn)">${r.miss.length}</b><span>وصل وبه نقص</span></div><div><b>${r.left.length}</b><span>لم يصل</span></div></div>
+  <div class="rkp"><div><b>${r.list.length}</b><span>${r.isDay?'استُلم في اليوم':'في الكشف'}</span></div><div><b style="color:var(--ok)">${r.ok.length}</b><span>وصل سليم</span></div><div><b style="color:var(--red)">${r.broke.length}</b><span>وصل وبه كسر</span></div><div><b style="color:var(--warn)">${r.miss.length}</b><span>وصل وبه نقص</span></div><div><b>${r.left.length}</b><span>لم يصل</span></div></div>
   <p id="rPdfMsg" style="margin:0;font-weight:700"></p>
   ${sec('💥 وصل وبه كسر','var(--red)',r.broke,p=>`<div class="rr">${base(p)}<div>${esc(R[p.code].det).replace(/ \| /g,'<br>')}</div><div class="t">استُلم ${esc(R[p.code].day)} ${esc(R[p.code].time)}</div><div class="rph">${photoHtml(R[p.code].photos)}</div></div>${rec(p)}</div>`)}
   ${sec('⚠️ وصل وبه نقص','var(--warn)',r.miss,p=>`<div class="rr">${base(p)}<div>${esc(R[p.code].det).replace(/ \| /g,'<br>')}</div><div class="t">استُلم ${esc(R[p.code].day)} ${esc(R[p.code].time)}</div></div>${rec(p)}</div>`)}
-  ${sec('🔴 مسجّل في الكشف ولم يصل','var(--red)',r.left,p=>`<div class="rr">${base(p)}<div class="t">${esc(itemsTxt(p))}</div></div></div>`)}
+  ${r.isDay?'':sec('🔴 مسجّل في الكشف ولم يصل','var(--red)',r.left,p=>`<div class="rr">${base(p)}<div class="t">${esc(itemsTxt(p))}</div></div></div>`)}
   ${sec('🟠 وصل وغير مسجّل في أي كشف','var(--warn)',r.extra,c=>`<div class="rr"><div class="c">${esc(c)}</div><div class="i t">استُلم ${esc(R[c].day)} ${esc(R[c].time)}</div><button class="dscan rUndo" data-c="${esc(c)}">حذف</button></div>`)}
   ${sec('✅ وصل سليم','var(--ok)',r.ok,p=>`<div class="rr">${base(p)}<div class="t">${esc(itemsTxt(p))} · استُلم ${esc(R[p.code].day)}</div></div>${rec(p)}</div>`)}`;
   loadPhotos(r.broke.flatMap(p=>R[p.code].photos||[]));
@@ -592,7 +646,8 @@ async function loadPhotos(ids){
 function renderRepPhotos(){document.querySelectorAll('#rRep .rph').forEach(()=>{});const r=report(sel);const boxes=document.querySelectorAll('#rRep .rph');r.broke.forEach((p,k)=>{if(boxes[k])boxes[k].innerHTML=photoHtml(R[p.code].photos||[])})}
 
 $('rMan').addEventListener('click',e=>{
-  const v=e.target.closest('.rView');if(v){sel=v.dataset.id;renderMan();renderRep();return}
+  const v=e.target.closest('.rView');if(v){sel=v.dataset.id;renderMan();renderRep();$('rRepCard').scrollIntoView({behavior:'smooth',block:'start'});return}
+  const pr=e.target.closest('.rPdfRow');if(pr){sel=pr.dataset.id;renderMan();renderRep();const b=$('rPdfBtn');if(b)savePdf(b);return}
   const d=e.target.closest('.rDel');if(d)ask('تحذف كشف الرواجع «'+d.dataset.n+'»؟ الطرود اللي فيه تنشال من صفحة الموظف، والفحص اللي تم يبقى محفوظ.',async()=>{
     try{const r=await post({action:'retRemove',id:d.dataset.id});$('rMsg').textContent=r.ok?'تم حذف الكشف':'ما تمش الحذف';if(sel===d.dataset.id)sel='';load()}catch(err){$('rMsg').textContent='ما فيش نت'}});
 });
@@ -603,6 +658,15 @@ $('rRep').addEventListener('click',e=>{
     try{const r=await post({action:'retDelete',code:u.dataset.c});if(!r.ok)throw 0;load()}catch(err){$('rMsg').textContent='ما تمش، تأكد من النت'}});
 });
 $('rZoom').onclick=()=>{$('rZoom').hidden=true};
+const rSet=d=>{$('rDay').value=d;RALL=false;renderAll()};
+const rShift=n=>{const t=new Date(($('rDay').value||today())+'T12:00:00');t.setDate(t.getDate()+n);rSet(t.getFullYear()+'-'+pad(t.getMonth()+1)+'-'+pad(t.getDate()))};
+$('rDay').addEventListener('change',()=>{RALL=false;renderAll()});
+$('rPrevD').onclick=()=>rShift(-1);$('rNextD').onclick=()=>rShift(1);$('rToday').onclick=()=>rSet(today());
+$('rAllD').onclick=()=>{RALL=!RALL;renderAll()};
+$('rDayRep').onclick=()=>{sel='day:'+rd();renderMan();renderRep();$('rRepCard').scrollIntoView({behavior:'smooth',block:'start'})};
+const aTab=t=>{$('aTNew').setAttribute('aria-selected',t==='new');$('aTRet').setAttribute('aria-selected',t==='ret');$('aNew').hidden=t!=='new';$('aRet').hidden=t!=='ret';try{localStorage.setItem('nh-admin-tab',t)}catch(e){};if(t==='ret')load()};
+$('aTNew').onclick=()=>aTab('new');$('aTRet').onclick=()=>aTab('ret');
+try{if(localStorage.getItem('nh-admin-tab')==='ret')aTab('ret')}catch(e){}
 
 /* رفع كشف رواجع */
 $('rPick').onclick=()=>$('rPdf').click();
@@ -633,7 +697,7 @@ $('rOk').onclick=async()=>{
 
 /* حفظ كشف المطابقة PDF (A4)، بدون ما ينقص سطر بين صفحتين */
 async function savePdf(btn){
-  if(!window.html2canvas||!window.jspdf){$('rPdfMsg').textContent='أدوات PDF ما تحمّلتش، حدّث الصفحة';return}
+  if(!window.html2canvas||!window.jspdf){($('rPdfMsg')||$('rArchMsg')).textContent='أدوات PDF ما تحمّلتش، حدّث الصفحة';return}
   const r=report(sel);const old=btn.textContent;btn.disabled=true;btn.textContent='جاري التجهيز…';
   await loadPhotos(r.broke.flatMap(p=>R[p.code].photos||[]));
   const host=document.createElement('div');
@@ -643,13 +707,13 @@ async function savePdf(btn){
   const head=(t,c,n)=>blk(`<div style="margin:14px 0 4px;font-size:17px;font-weight:800;color:${c}">${t} (${n})</div>`);
   const stamp=today()+' '+new Date().toLocaleTimeString('ar-LY',{hour:'2-digit',minute:'2-digit'});
   let h=`<div class="b" style="padding:40px 44px 0"><div style="border-bottom:4px solid #d71920;padding-bottom:8px;margin-bottom:12px"><div style="font-size:24px;font-weight:800">كشف مطابقة الرواجع · ${esc(r.title)}</div><div style="color:#555">مطابقة الطرود الراجعة مع كشف شركة التوصيل وفحص المنتجات · ${esc(stamp)}</div></div>
-    <div style="display:flex;gap:8px;margin-bottom:6px">${[['في الكشف',r.list.length,'#13254a'],['وصل سليم',r.ok.length,'#1a8f4c'],['به كسر',r.broke.length,'#d71920'],['به نقص',r.miss.length,'#b26a00'],['لم يصل',r.left.length,'#555']].map(([t,n,c])=>`<div style="flex:1;background:${c};color:#fff;border-radius:10px;padding:8px 10px;font-weight:800">${t}<div style="font-size:24px">${n}</div></div>`).join('')}</div></div>`;
+    <div style="display:flex;gap:8px;margin-bottom:6px">${[[r.isDay?'استُلم':'في الكشف',r.list.length,'#13254a'],['وصل سليم',r.ok.length,'#1a8f4c'],['به كسر',r.broke.length,'#d71920'],['به نقص',r.miss.length,'#b26a00'],['لم يصل',r.left.length,'#555']].map(([t,n,c])=>`<div style="flex:1;background:${c};color:#fff;border-radius:10px;padding:8px 10px;font-weight:800">${t}<div style="font-size:24px">${n}</div></div>`).join('')}</div></div>`;
   h+=head('💥 وصل وبه كسر','#d71920',r.broke.length);
   r.broke.forEach(p=>{h+=line(p,`<div>${esc(R[p.code].det).replace(/ \| /g,'<br>')}</div><div style="color:#666;font-size:12px">استُلم ${esc(R[p.code].day)} ${esc(R[p.code].time)}</div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px">${(R[p.code].photos||[]).filter(id=>IMG[id]).map(id=>`<img src="${IMG[id]}" style="width:150px;height:150px;object-fit:cover;border-radius:6px;border:2px solid #d71920">`).join('')}</div>`)});
   h+=head('⚠️ وصل وبه نقص','#b26a00',r.miss.length);
   r.miss.forEach(p=>{h+=line(p,`<div>${esc(R[p.code].det).replace(/ \| /g,'<br>')}</div>`)});
-  h+=head('🔴 مسجّل في الكشف ولم يصل','#d71920',r.left.length);
-  r.left.forEach(p=>{h+=line(p,`<div style="color:#555">${esc(itemsTxt(p))}</div>`)});
+  if(!r.isDay)h+=head('🔴 مسجّل في الكشف ولم يصل','#d71920',r.left.length);
+  if(!r.isDay)r.left.forEach(p=>{h+=line(p,`<div style="color:#555">${esc(itemsTxt(p))}</div>`)});
   h+=head('🟠 وصل وغير مسجّل في أي كشف','#b26a00',r.extra.length);
   r.extra.forEach(c=>{h+=blk(`<div style="border-bottom:1px solid #ddd;padding:6px 0"><b dir="ltr">${esc(c)}</b> · استُلم ${esc(R[c].day)}</div>`)});
   h+=head('✅ وصل سليم','#1a8f4c',r.ok.length);
@@ -676,11 +740,12 @@ async function savePdf(btn){
       if(i)pdf.addPage();pdf.addImage(pc.toDataURL('image/jpeg',.9),'JPEG',0,0,595.28,841.89);
     });
     pdf.save('كشف مطابقة الرواجع '+(r.title.replace(/[\\/:*?"<>|]/g,''))+'.pdf');
-    $('rPdfMsg').textContent='✓ انحفظ الكشف PDF ('+pages.length+' صفحة)';
-  }catch(err){console.error(err);$('rPdfMsg').textContent='صار خطأ في حفظ PDF، عاود'}
+    ($('rPdfMsg')||$('rArchMsg')).textContent='✓ انحفظ الكشف PDF ('+pages.length+' صفحة)';
+  }catch(err){console.error(err);($('rPdfMsg')||$('rArchMsg')).textContent='صار خطأ في حفظ PDF، عاود'}
   host.remove();btn.disabled=false;btn.textContent=old;
 }
 window.NHA_RET={load,parseManifest};
+renderAll();
 let first=true;
 setInterval(()=>{if(pin()&&!document.hidden&&!pend)load()},60000);
 const kick=()=>{if(pin()&&first){first=false;load()}};kick();setTimeout(kick,1500);
