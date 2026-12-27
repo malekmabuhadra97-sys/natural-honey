@@ -392,14 +392,31 @@ function beep(ok){try{actx=actx||new (window.AudioContext||window.webkitAudioCon
 function camCount(){$('cNum').firstElementChild.textContent=S.items.length;$('cOk').textContent=$('mOk').textContent;$('cExp').textContent=$('mExp').textContent;$('cLeft').textContent=$('mLeft').textContent}
 function camMsg(t,bg){const r=$('camRes');r.textContent=t;r.style.background=bg||'#222';$('frame').style.borderColor=bg||'#ffd400'}
 async function openCam(){
-  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){$('cam').click();return}
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){camHelp('inapp');return}
   try{stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}}})}
-  catch(e){note('ما قدرناش نفتح الكاميرا داخل الصفحة، بنفتح كاميرا الموبايل');$('cam').click();return}
+  catch(e){camHelp(e&&(e.name==='NotAllowedError'||e.name==='SecurityError')?'denied':e&&e.name==='NotReadableError'?'busy':'other');return}
   track=stream.getVideoTracks()[0];
   try{const c=track.getCapabilities?track.getCapabilities():{};$('torch').hidden=!c.torch;if(c.focusMode&&c.focusMode.includes('continuous'))track.applyConstraints({advanced:[{focusMode:'continuous'}]}).catch(()=>{})}catch(e){}
   $('vid').srcObject=stream;$('camv').hidden=false;document.body.style.overflow='hidden';
   const ret=camMode==='ret';document.querySelector('#camv .top').hidden=ret;$('cNum').style.visibility=ret?'hidden':'';
   camCount();camMsg(ret?'صوّر باركود الطرد الراجع':'حط الباركود داخل المربع واضغط صوّر');
+}
+// لو الكاميرا داخل الصفحة ما فتحتش: نقول السبب بالضبط، وما نفتحوش كاميرا الموبايل العادية إلا لو الموظف اختارها
+function camHelp(why){
+  const T={inapp:['المتصفح هذا ما يدعمش الكاميرا داخل الصفحة','غالبًا الرابط مفتوح من داخل واتساب أو تطبيق ثاني. اضغط ⋮ فوق واختار «فتح في Chrome» (أو Safari في الآيفون)، وافتح الرابط من هناك.'],
+    denied:['الكاميرا مقفولة على الموقع هذا','المتصفح منع الكاميرا. اضغط على علامة القفل 🔒 جنب الرابط فوق ← «الأذونات» ← الكاميرا ← «سماح»، وبعدين اضغط «حاول مرة ثانية».'],
+    busy:['الكاميرا مشغولة','فيه تطبيق ثاني مستعمل الكاميرا. سكّره وعاود.'],
+    other:['ما قدرناش نفتح الكاميرا داخل الصفحة','عاود مرة ثانية. لو تكررت، سكّر المتصفح وافتح الرابط من جديد.']}[why]||['ما فتحتش الكاميرا',''];
+  let o=document.getElementById('camHelp');
+  if(!o){o=document.createElement('div');o.id='camHelp';o.setAttribute('role','dialog');o.style.cssText='position:fixed;inset:0;background:#000b;z-index:70;display:flex;align-items:center;justify-content:center;padding:16px';document.body.appendChild(o)}
+  o.innerHTML=`<div style="background:var(--card);color:var(--ink);border-radius:16px;padding:18px;max-width:440px;width:100%"><h2 style="margin:0 0 8px;font-size:20px">📷 ${T[0]}</h2><p style="margin:0 0 14px;line-height:1.7">${T[1]}</p>
+    <button class="btn" id="chRetry" style="width:100%;min-height:56px;background:var(--red);color:#fff;font-size:18px">حاول مرة ثانية</button>
+    <button class="btn" id="chNative" style="width:100%;min-height:48px;margin-top:8px;background:transparent;color:var(--ink);border:2px dashed var(--line)">استعمل كاميرا الموبايل العادية (بدون المربع الأصفر)</button>
+    <button class="btn" id="chClose" style="width:100%;min-height:44px;margin-top:8px;background:transparent;color:var(--mut)">إلغاء</button></div>`;
+  o.hidden=false;
+  $('chRetry').onclick=()=>{o.hidden=true;openCam()};
+  $('chNative').onclick=()=>{o.hidden=true;$('cam').click()};
+  $('chClose').onclick=()=>{o.hidden=true};
 }
 function closeCam(){if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;track=null;torchOn=false;$('camv').hidden=true;document.body.style.overflow=''}
 async function shot(){
