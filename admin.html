@@ -69,6 +69,7 @@ header p{margin:0;font-size:13px;opacity:.8}
   <label><input type="checkbox" id="stReg" checked> سجّل البوليصات في المنظومة تلقائي</label>
   <span id="stMsg" class="t">ارفع الملف تحت: يتجهز للطباعة وينسجل في المنظومة مع بعض.</span>
 </div>
+<p id="stArch" class="t" style="margin:-4px 4px 10px;font-weight:700"></p>
 <iframe id="stFrame" title="محطة البوليصات"></iframe>
 </div>
 <div id="aNew" role="tabpanel">
@@ -512,9 +513,32 @@ async function savePages(src,msg,el){
 }
 $('pdfBtn').onclick=e=>savePdf(e.currentTarget);
 
+/* ===== الأرشيف: رفع ملف على أجزاء (4 ميجا) لمجلد الأرشيف في Drive ===== */
+async function archUpload(kind,sub,name,bytes,extra){
+  const CH=4*1024*1024,n=Math.max(1,Math.ceil(bytes.length/CH));
+  for(let i=0;i<n;i++){
+    let ok=false;
+    for(let t=0;t<3&&!ok;t++){try{const r=await post(Object.assign({action:'archChunk',pin:PIN,kind,sub,name,i,n,b64:b64of(bytes.subarray(i*CH,(i+1)*CH))},i===n-1?extra||{}:{}));ok=!!r.ok}catch(e){await new Promise(r=>setTimeout(r,2000))}}
+    if(!ok)return false;
+  }
+  return true;
+}
+
+window.NHArch=archUpload;
 /* ===== شاشة «إنشاء طلبيات»: المحطة + تسجيل تلقائي في المنظومة ===== */
 const stSay=(t,c)=>{$('stMsg').className=c||'';$('stMsg').textContent=t};
-let stBusy=false;
+let stBusy=false,stOutT=null,stOut=null;
+// ملف الطباعة الجاهز (اللي ينبعت للموظف) يتحفظ في الأرشيف: «إنشاء طلبيات/التاريخ»
+function stationArchive(name,buf){
+  stOut={name,buf};clearTimeout(stOutT);
+  // لو غيّرت الإعدادات في المحطة يتجهز الملف من جديد: نحفظو آخر نسخة بس
+  stOutT=setTimeout(async()=>{const o=stOut;stOut=null;if(!o)return;
+    const add=t=>{$('stArch').textContent=t};
+    add('🗄 جاري حفظ ملف الطباعة في الأرشيف…');
+    const ok=await archUpload('station',today(),o.name,new Uint8Array(o.buf),{});
+    add(ok?'🗄 ملف الطباعة انحفظ في الأرشيف («إنشاء طلبيات» · '+today()+')، وينزل للكمبيوتر مع النسخة اليومية':'⚠️ ملف الطباعة ما انحفظش في الأرشيف (ما فيش نت؟). ملفك سليم، وتقدر تعاود رفعه.');
+  },6000);
+}
 async function stationRegister(name,buf){
   if(!$('stReg').checked){stSay('التسجيل في المنظومة مطفي: الملف اتجهز للطباعة بس، وما انسجلش.','t');return}
   if(stBusy){stSay('فيه ملف ثاني يتسجّل توا، استنى لين يكمل وعاود','bad');return}
@@ -536,6 +560,7 @@ window.addEventListener('message',e=>{
   if(e.origin!==location.origin||!e.data||e.source!==$('stFrame').contentWindow)return;
   if(e.data.type==='nh-station-h')$('stFrame').style.height=Math.max(700,Math.min(6000,e.data.h+20))+'px';
   if(e.data.type==='nh-station-file'&&e.data.buf)stationRegister(String(e.data.name||'ملف النورس.pdf'),e.data.buf);
+  if(e.data.type==='nh-station-out'&&e.data.buf)stationArchive(String(e.data.name||'ملف الطباعة.pdf'),e.data.buf);
 });
 $('xlsBtn').onclick=()=>{
   if(!D||!window.XLSX)return;
@@ -652,7 +677,7 @@ async function load(){
 }
 const parcelsOf=id=>id==='all'?P:id.startsWith('day:')?P.filter(p=>R[p.code]&&R[p.code].day===id.slice(4)):P.filter(p=>p.mid===id);
 const scopeM=()=>RALL?M:M.filter(m=>m.day===rd());
-function renderAll(){renderDash();renderMan();renderRep()}
+function renderAll(){renderDash();renderMan();renderRep();setTimeout(()=>M.filter(m=>m.closed&&!m.archived).forEach(m=>archiveTask(m.id)),1500)}
 function renderDash(){
   const d=rd(),ms=scopeM(),ids=new Set(ms.map(m=>m.id));
   const inMan=P.filter(p=>ids.has(p.mid));
@@ -795,7 +820,7 @@ $('rOk').onclick=async()=>{
 };
 
 /* حفظ كشف المطابقة PDF (A4)، بدون ما ينقص سطر بين صفحتين */
-async function savePdf(btn){
+async function savePdf(btn,opt){let OUT=null;
   if(!window.html2canvas||!window.jspdf){($('rPdfMsg')||$('rArchMsg')).textContent='أدوات PDF ما تحمّلتش، حدّث الصفحة';return}
   const r=report(sel);const old=btn.textContent;btn.disabled=true;btn.textContent='جاري التجهيز…';
   await loadPhotos(r.broke.concat(r.diff).flatMap(p=>R[p.code].photos||[]));
@@ -890,14 +915,14 @@ async function savePdf(btn){
       x.fillStyle='#666';x.font=(11*S)+'px Tajawal, Tahoma, sans-serif';x.textAlign='left';x.fillText('صفحة '+(i+1)+' من '+pages.length,40*S,(PH-24)*S);
       if(i)pdf.addPage();pdf.addImage(pc.toDataURL('image/jpeg',.9),'JPEG',0,0,595.28,841.89);
     });
-    pdf.save('كشف مطابقة الرواجع '+(r.title.replace(/[\\/:*?"<>|]/g,''))+'.pdf');
+    if(opt&&opt.bytes)OUT=new Uint8Array(pdf.output('arraybuffer'));else pdf.save('كشف مطابقة الرواجع '+(r.title.replace(/[\\/:*?"<>|]/g,''))+'.pdf');
     ($('rPdfMsg')||$('rArchMsg')).textContent='✓ انحفظ الكشف PDF ('+pages.length+' صفحة)';
   }catch(err){console.error(err);($('rPdfMsg')||$('rArchMsg')).textContent='صار خطأ في حفظ PDF، عاود'}
-  host.remove();btn.disabled=false;btn.textContent=old;
+  host.remove();btn.disabled=false;btn.textContent=old;return OUT;
 }
 
 /* كشف المنتجات: كم قطعة من كل منتج دخلت المخزن فعليًا (السليم فقط) */
-async function productsPdf(btn){
+async function productsPdf(btn,opt){let OUT=null;
   const msg=t=>{($('rPdfMsg')||$('rArchMsg')).textContent=t};
   if(!window.html2canvas||!window.jspdf){msg('أدوات PDF ما تحمّلتش، حدّث الصفحة');return}
   const r=report(sel);const old=btn.textContent;btn.disabled=true;btn.textContent='جاري التجهيز…';
@@ -966,15 +991,32 @@ async function productsPdf(btn){
       if(i){x.fillStyle=C.grn;x.fillRect(0,0,794*S,4*S);x.fillStyle=C.nav;x.font='bold '+(11*S)+'px Tajawal, Tahoma, sans-serif';x.textAlign='right';x.fillText('كشف المنتجات الداخلة للمخزن · '+r.title,(794-40)*S,20*S)}
       x.fillStyle='#98a2b3';x.fillRect(40*S,(PH-40)*S,(794-80)*S,1*S);x.fillStyle='#666';x.font=(11*S)+'px Tajawal, Tahoma, sans-serif';x.textAlign='left';x.fillText('صفحة '+(i+1)+' من '+pages.length,40*S,(PH-24)*S);
       if(i)pdf.addPage();pdf.addImage(pc.toDataURL('image/jpeg',.92),'JPEG',0,0,595.28,841.89)});
-    pdf.save('كشف المنتجات '+(r.title.replace(/[\\/:*?"<>|]/g,''))+'.pdf');
+    if(opt&&opt.bytes)OUT=new Uint8Array(pdf.output('arraybuffer'));else pdf.save('كشف المنتجات '+(r.title.replace(/[\\/:*?"<>|]/g,''))+'.pdf');
     msg('✓ انحفظ كشف المنتجات PDF');
   }catch(err){console.error(err);msg('صار خطأ في حفظ PDF، عاود')}
-  host.remove();btn.disabled=false;btn.textContent=old;
+  host.remove();btn.disabled=false;btn.textContent=old;return OUT;
+}
+// ===== أرشفة المهمة المقفولة: كشف المطابقة + كشف المنتجات يتحفظوا في الأرشيف وينزلوا للكمبيوتر =====
+const ARCHING={};
+async function archiveTask(id){
+  const m=manOf(id);if(!m||!m.closed||ARCHING[id])return;ARCHING[id]=1;
+  const say=(t,c)=>{const e=document.querySelector('.mmsg[data-id="'+CSS.escape(id)+'"]');if(e){e.className='mmsg'+(c?' '+c:'');e.textContent=t}};
+  const prev=sel;sel=id;const dummy=document.createElement('button');
+  try{
+    say('🗄 جاري أرشفة كشوف المهمة للكمبيوتر…');
+    const a=await savePdf(dummy,{bytes:true}),b=await productsPdf(dummy,{bytes:true});
+    if(!a||!b)throw 0;
+    const sub='المهمة '+(m.task||'—')+' (انقفلت '+m.closed.slice(0,10)+')';
+    if(!await window.NHArch('ret',sub,'كشف المطابقة - المهمة '+(m.task||''),a,{}))throw 0;
+    if(!await window.NHArch('ret',sub,'كشف المنتجات - المهمة '+(m.task||''),b,{mid:id,last:1}))throw 0;
+    m.archived=today();say('🗄 انحفظت كشوف المهمة في الأرشيف، وتنزل للكمبيوتر مع النسخة اليومية','ok');
+  }catch(e){say('⚠️ الأرشفة ما كملتش (ما فيش نت؟). حتتعاود وحدها لما تفتح الصفحة.','bad');delete ARCHING[id]}
+  finally{sel=prev;if(prev)renderRep()}
 }
 async function closeMan(b){
   const open=b.classList.contains('rOpenM'),id=b.dataset.id;
   ask(open?'نفتح المهمة من جديد؟ الطرود اللي وصلت بعد القفل ترجع تنحسب فيها عادي.':'نقفل المهمة '+b.dataset.n+'؟ أرقامها تتثبت على اللي وصل لين الآن، واللي ما وصلش يصير «نواقص مُرحّلة». لو وصل منها شي بعدين، يطلعلك «⏰ متأخر — من المهمة '+b.dataset.n+'» في كشف يوم وصوله. الموظف ما يتغيرش عنده شي.',async()=>{b.disabled=true;
-  try{const r=await post({action:'retClose',id,open});if(!r.ok)throw 0;await load()}
+  try{const r=await post({action:'retClose',id,open});if(!r.ok)throw 0;await load();if(!open)archiveTask(id)}
   catch(e){b.disabled=false;$('rArchMsg').textContent='ما نجحش، تأكد من النت وعاود'}});
 }
 // زر الكارت: يجهز الملف على نفس الزر بدون ما تتحرك الصفحة

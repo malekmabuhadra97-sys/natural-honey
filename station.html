@@ -555,6 +555,13 @@ if (window.parent && window.parent !== window) {
   if (inp) inp.addEventListener('change', e => send(e.target.files[0]), true);
   const dz = document.getElementById('drop');
   if (dz) dz.addEventListener('drop', e => send(e.dataTransfer && e.dataTransfer.files[0]), true);
+  // ملف الطباعة الجاهز يتبعت للأدمن باش يتحفظ في الأرشيف (نفس الملف بالضبط، بدون تعديل)
+  const dlA = document.getElementById('dl'); let lastHref = '';
+  if (dlA) new MutationObserver(async () => {
+    const u = dlA.getAttribute('href') || '';
+    if (!u || u === lastHref || dlA.hidden) return; lastHref = u;
+    try { const buf = await fetch(u).then(r => r.arrayBuffer()); window.parent.postMessage({ type: 'nh-station-out', name: dlA.download || 'ملف الطباعة.pdf', buf }, location.origin, [buf]); } catch (e) {}
+  }).observe(dlA, { attributes: true, attributeFilter: ['href', 'hidden'] });
   const h = () => window.parent.postMessage({ type: 'nh-station-h', h: document.documentElement.scrollHeight }, location.origin);
   new ResizeObserver(h).observe(document.body); window.addEventListener('load', h); h();
 }
