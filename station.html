@@ -523,6 +523,30 @@ function alertBox(t){const s=document.querySelector('#msg,.msg,[role=status]');i
 // المحطة ما تتغيرش: نفس القص والمقاس والترتيب. لو مفتوحة داخل الأدمن،
 // نفس الملف اللي تختاره يتبعت للأدمن باش يسجّل البوليصات في المنظومة.
 if (window.parent && window.parent !== window) {
+  // الشكل بس: يتطابق مع صفحة الأدمن (نفس الخط والألوان والهوامش، وبدون العنوان الأسود المكرر).
+  // ما فيش أي تغيير في القص أو المقاس أو الترتيب.
+  document.documentElement.classList.add('nh-embed');
+  const fl = document.createElement('link'); fl.rel = 'stylesheet'; fl.href = 'https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap'; document.head.appendChild(fl);
+  const st = document.createElement('style');
+  st.textContent = `
+  .nh-embed{--ink:#0f1a33;--ink-2:#22304d;--mut:#5b6782;--line:#dde3ee;--soft:#f4f6fb;--bg:#f4f6fb;--red:#d71920;--red-d:#b3141a;--red-soft:#fdeceb;--ok:#1a8f4c;--ok-soft:#e7f6ee;--r:14px;--sh:none}
+  .nh-embed body{background:var(--bg);font:16px/1.55 Tajawal,system-ui,sans-serif}
+  .nh-embed .top{display:none}
+  .nh-embed .wrap{max-width:none;padding:0 0 24px;gap:14px}
+  .nh-embed .card{border-radius:14px;box-shadow:none;border:1px solid var(--line)}
+  .nh-embed .pad{padding:16px}
+  .nh-embed h2{font-size:20px;font-weight:800}
+  .nh-embed .btn,.nh-embed button,.nh-embed .chip{font-family:inherit}
+  .nh-embed .btn{border-radius:12px;min-height:48px}
+  .nh-embed .btn.pri{background:var(--red);border-color:var(--red)}
+  .nh-embed .drop .ico{background:#13254a}
+  @media (max-width:600px){
+    .nh-embed .steps{gap:6px}.nh-embed .steps li{padding:8px;font-size:12px;gap:6px}
+    .nh-embed .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .nh-embed .drop{min-height:190px}
+    .nh-embed .actions{display:grid;grid-template-columns:1fr;gap:8px}.nh-embed .actions .btn{width:100%;justify-content:center}
+  }`;
+  document.head.appendChild(st);
   const send = async f => {
     if (!f || (!/pdf$/i.test(f.type) && !/\.pdf$/i.test(f.name))) return;
     try { const buf = await f.arrayBuffer(); window.parent.postMessage({ type: 'nh-station-file', name: f.name, buf }, location.origin, [buf]); } catch (e) {}
