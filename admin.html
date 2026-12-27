@@ -681,7 +681,7 @@ function renderRep(){
   ${r.late.length&&!r.isDay&&r.cut?sec('⏰ وصل بعد قفل المهمة','#0b6e99',r.late,p=>`<div class="rr">${base(p)}<div>${esc(R[p.code].res)} · ${esc(R[p.code].det||'').replace(/ \| /g,' · ')}</div><div class="t">استُلم ${esc(R[p.code].day)} ${esc(R[p.code].time)} — يتحسب في كشف يوم وصوله</div></div></div>`):''}
   ${r.isDay&&r.late.length?sec('⏰ وصل متأخر من مهام سابقة','#0b6e99',r.late,p=>`<div class="rr">${base(p)}<div class="t">من المهمة ${esc(taskOf(p))} (انقفلت ${esc((manOf(p.mid).closed||'').slice(0,10))}) · الحالة: ${esc(R[p.code].res)}</div></div></div>`):''}
   ${r.isDay?'':sec(r.cut?'🔴 نواقص مُرحّلة — لم يصل حتى الآن':'🔴 مسجّل في الكشف ولم يصل','var(--red)',r.left,p=>`<div class="rr">${base(p)}<div class="t">${esc(itemsTxt(p))}</div></div></div>`)}
-  ${sec('🟠 زايد — مش من ضمن الكشف','var(--warn)',r.extra,c=>{const x=XL[xstat(c)];return `<div class="rr"><div class="c">${esc(c)}</div><div class="i"><div><b style="color:${x[1]}">${x[0]}</b>${R[c].det&&R[c].res!=='غير مسجل'?' · '+esc(R[c].det).replace(/ \| /g,' · '):''}</div><div class="t">استُلم ${esc(R[c].day)} ${esc(R[c].time)}</div>${(R[c].photos||[]).length?`<div class="rph" data-x="${esc(c)}">${photoHtml(R[c].photos)}</div>`:''}</div><button class="dscan rUndo" data-c="${esc(c)}">حذف</button></div>`})}
+  ${sec('🟠 زايد — مش من ضمن الكشف','var(--warn)',r.extra,c=>{const x=XL[xstat(c)];return `<div class="rr"><div class="c">${esc(c)}</div><div class="i"><div><b style="color:${x[1]}">${x[0]}</b>${R[c].det&&R[c].res!=='غير مسجل'?' · '+esc(R[c].det).replace(/ \| /g,' · '):''}</div><div class="t">استُلم ${esc(R[c].day)} ${esc(R[c].time)}${(()=>{try{const d=JSON.parse(R[c].data||'[]');return d[0]&&d[0].wb?' · 📄 البوليصة مصوّرة (الصورة رقم '+d[0].wb+')':''}catch(e){return ''}})()}</div>${(R[c].photos||[]).length?`<div class="rph" data-x="${esc(c)}">${photoHtml(R[c].photos)}</div>`:''}</div><button class="dscan rUndo" data-c="${esc(c)}">حذف</button></div>`})}
   ${sec('✅ وصل سليم','var(--ok)',r.ok,p=>`<div class="rr">${base(p)}<div class="t">${esc(itemsTxt(p))} · استُلم ${esc(R[p.code].day)}</div></div>${rec(p)}</div>`)}`;
   loadPhotos(r.broke.concat(r.diff).flatMap(p=>R[p.code].photos||[]).concat(r.extra.flatMap(c=>R[c].photos||[])));
 }
@@ -698,8 +698,11 @@ $('rMan').addEventListener('click',e=>{
   const v=e.target.closest('.rView');if(v){sel=v.dataset.id;renderMan();renderRep();$('rRepCard').scrollIntoView({behavior:'smooth',block:'start'});return}
   const pq=e.target.closest('.rProdRow,.rPdfRow');if(pq){rowPdf(pq);return}
   const cl=e.target.closest('.rClose,.rOpenM');if(cl){closeMan(cl);return}
-  const d=e.target.closest('.rDel');if(d)ask('تحذف كشف الرواجع «'+d.dataset.n+'»؟ الطرود اللي فيه تنشال من صفحة الموظف، والفحص اللي تم يبقى محفوظ.',async()=>{
-    try{const r=await post({action:'retRemove',id:d.dataset.id});$('rMsg').textContent=r.ok?'تم حذف الكشف':'ما تمش الحذف';if(sel===d.dataset.id)sel='';load()}catch(err){$('rMsg').textContent='ما فيش نت'}});
+  const d=e.target.closest('.rDel');
+  if(d){const n=P.filter(p=>p.mid===d.dataset.id&&R[p.code]).length;
+    if(n){const mm=document.querySelector('.mmsg[data-id="'+CSS.escape(d.dataset.id)+'"]');if(mm){mm.className='mmsg bad';mm.textContent='الكشف هذا فيه '+n+' طرد مستلَم، فما ينحذفش باش ما يضيعش فحصهم. اقفله بزر «🔒 قفل المهمة».'}return}}
+  if(d)ask('تحذف كشف الرواجع «'+d.dataset.n+'»؟ الطرود اللي فيه تنشال من صفحة الموظف، والفحص اللي تم يبقى محفوظ.',async()=>{
+    try{const r=await post({action:'retRemove',id:d.dataset.id});$('rMsg').textContent=r.ok?'تم حذف الكشف':r.error==='hasRecv'?'الكشف فيه طرود مستلمة، اقفله بداله':'ما تمش الحذف';if(sel===d.dataset.id)sel='';load()}catch(err){$('rMsg').textContent='ما فيش نت'}});
 });
 $('rRep').addEventListener('click',e=>{
   const z=e.target.closest('img[data-z]');if(z){$('rZoom').querySelector('img').src=z.src;$('rZoom').hidden=false;return}
@@ -855,7 +858,7 @@ async function productsPdf(btn){
   if(!window.html2canvas||!window.jspdf){msg('أدوات PDF ما تحمّلتش، حدّث الصفحة');return}
   const r=report(sel);const old=btn.textContent;btn.disabled=true;btn.textContent='جاري التجهيز…';
   const C={red:'#d71920',org:'#c77700',pur:'#6b3fa0',grn:'#1a8f4c',nav:'#13254a',mut:'#667085',line:'#e4e7ee'};
-  const T={},W={};const add=(n,k,v)=>{const t=T[n]=T[n]||{exp:0,ok:0,b:0,m:0,d:0,left:0};t[k]+=v};
+  const T={},W={};const add=(n,k,v)=>{const t=T[n]=T[n]||{exp:0,ok:0,x:0,b:0,m:0,d:0,left:0};t[k]+=v};
   r.list.forEach(p=>{const its=p.items.length?p.items:[{n:'محتوى الطرد',q:1}];
     const g=r.has(p);let d=[];if(g){try{d=JSON.parse(R[p.code].data||'[]')}catch(e){}}
     its.forEach((it,i)=>{add(it.n,'exp',it.q);
@@ -864,7 +867,11 @@ async function productsPdf(btn){
       add(it.n,'ok',Math.max(0,it.q-b-m-dd));add(it.n,'b',b);add(it.n,'m',m);add(it.n,'d',dd);
       if(dd&&x.w){W[x.w]=(W[x.w]||0)+dd}});
   });
-  const rows=Object.entries(T).sort((a,b)=>b[1].ok-a[1].ok);
+  // الطرود اللي مش في الكشف: الموظف حدد منتجاتها، فتدخل المخزن وتنعلّم «منها زايد»
+  (r.isDay||sel==='all'?r.extra:[]).forEach(c=>{let d=[];try{d=JSON.parse(R[c].data||'[]')}catch(e){}
+    d.forEach(x=>{if(!x.n)return;const q=+x.q||1,b=+x.b||0,m=+x.m||0,dd=+x.d||0,ok=Math.max(0,q-b-m-dd);
+      add(x.n,'exp',q);add(x.n,'ok',ok);add(x.n,'x',ok);add(x.n,'b',b);add(x.n,'m',m);add(x.n,'d',dd);if(dd&&x.w)W[x.w]=(W[x.w]||0)+dd})});
+  const rows=Object.entries(T).sort((a,b)=>b[1].ok-a[1].ok);const hasX=rows.some(([,v])=>v.x);
   const S0=rows.reduce((t,[,v])=>{for(const k in v)t[k]=(t[k]||0)+v[k];return t},{});
   const wRows=Object.entries(W).sort((a,b)=>b[1]-a[1]);const wTot=wRows.reduce((a,[,n])=>a+n,0);
   const stamp=today()+' · '+new Date().toLocaleTimeString('ar-LY',{hour:'2-digit',minute:'2-digit'});
@@ -879,10 +886,10 @@ async function productsPdf(btn){
     ${[['مكسورة',S0.b||0,C.red],['مفقودة',S0.m||0,C.org],[r.isDay?'مختلفة':'لم تصل',r.isDay?(S0.d||0):(S0.left||0),r.isDay?C.pur:'#475467']].map(([t,n,c])=>`<div style="border-radius:14px;border:2px solid ${c};padding:14px 10px;text-align:center"><div style="font-size:30px;font-weight:800;color:${c};line-height:1.1">${n}</div><div style="font-size:13px;font-weight:700">قطعة ${t}</div></div>`).join('')}</div>`);
   h+=blk(`<div style="margin:16px 0 6px;font-size:18px;font-weight:800;color:${C.nav};border-right:5px solid ${C.grn};padding-right:10px">الكميات لكل منتج</div>`);
   h+=blk(`<table style="width:100%;border-collapse:separate;border-spacing:0;font-size:14px;border:1px solid ${C.line};border-radius:12px;overflow:hidden">
-    <tr style="background:#f5f6fa;font-size:13px"><th style="text-align:right;padding:10px 12px">المنتج</th><th style="padding:8px">في ${r.isDay?'الطرود':'الكشف'}</th><th style="padding:8px;background:#e8f6ee;color:${C.grn}">دخل المخزن</th><th style="padding:8px;color:${C.red}">مكسور</th><th style="padding:8px;color:${C.org}">مفقود</th><th style="padding:8px;color:${C.pur}">مختلف</th>${r.isDay?'':`<th style="padding:8px">لم يصل</th>`}</tr>
-    ${rows.map(([n,v],i)=>`<tr style="background:${i%2?'#fbfbfd':'#fff'}"><td style="padding:9px 12px;border-top:1px solid ${C.line};font-weight:800">${esc(n)}</td>${cell(v.exp,'#333')}<td style="text-align:center;padding:9px 6px;border-top:1px solid ${C.line};background:#f1faf4;font-weight:800;font-size:17px;color:${C.grn}">${v.ok}</td>${cell(v.b,C.red)}${cell(v.m,C.org)}${cell(v.d,C.pur)}${r.isDay?'':cell(v.left,'#475467')}</tr>`).join('')}
-    <tr style="background:${C.nav};color:#fff;font-weight:800"><td style="padding:10px 12px">الإجمالي</td><td style="text-align:center">${S0.exp||0}</td><td style="text-align:center;background:${C.grn};font-size:17px">${S0.ok||0}</td><td style="text-align:center">${S0.b||0}</td><td style="text-align:center">${S0.m||0}</td><td style="text-align:center">${S0.d||0}</td>${r.isDay?'':`<td style="text-align:center">${S0.left||0}</td>`}</tr></table>
-    <p style="color:${C.mut};font-size:12px;margin:6px 0 0">«دخل المخزن» = القطع السليمة فقط من الطرود اللي وصلت وانفحصت. المكسور والمفقود والمختلف ما يدخلوش في رصيد المنتج.</p>`);
+    <tr style="background:#f5f6fa;font-size:13px"><th style="text-align:right;padding:10px 12px">المنتج</th><th style="padding:8px">في ${r.isDay?'الطرود':'الكشف'}</th><th style="padding:8px;background:#e8f6ee;color:${C.grn}">دخل المخزن</th>${hasX?`<th style="padding:8px;color:${C.org}">منها زايد</th>`:''}<th style="padding:8px;color:${C.red}">مكسور</th><th style="padding:8px;color:${C.org}">مفقود</th><th style="padding:8px;color:${C.pur}">مختلف</th>${r.isDay?'':`<th style="padding:8px">لم يصل</th>`}</tr>
+    ${rows.map(([n,v],i)=>`<tr style="background:${i%2?'#fbfbfd':'#fff'}"><td style="padding:9px 12px;border-top:1px solid ${C.line};font-weight:800">${esc(n)}</td>${cell(v.exp,'#333')}<td style="text-align:center;padding:9px 6px;border-top:1px solid ${C.line};background:#f1faf4;font-weight:800;font-size:17px;color:${C.grn}">${v.ok}</td>${hasX?cell(v.x,C.org):''}${cell(v.b,C.red)}${cell(v.m,C.org)}${cell(v.d,C.pur)}${r.isDay?'':cell(v.left,'#475467')}</tr>`).join('')}
+    <tr style="background:${C.nav};color:#fff;font-weight:800"><td style="padding:10px 12px">الإجمالي</td><td style="text-align:center">${S0.exp||0}</td><td style="text-align:center;background:${C.grn};font-size:17px">${S0.ok||0}</td>${hasX?`<td style="text-align:center">${S0.x||0}</td>`:''}<td style="text-align:center">${S0.b||0}</td><td style="text-align:center">${S0.m||0}</td><td style="text-align:center">${S0.d||0}</td>${r.isDay?'':`<td style="text-align:center">${S0.left||0}</td>`}</tr></table>
+    <p style="color:${C.mut};font-size:12px;margin:6px 0 0">«دخل المخزن» = القطع السليمة فقط من الطرود اللي وصلت وانفحصت. المكسور والمفقود والمختلف ما يدخلوش في رصيد المنتج.${hasX?' «منها زايد» = قطع سليمة من طرود مش موجودة في أي كشف، الموظف صوّر بوليصتها وحدد محتواها.':''}</p>`);
   if(wRows.length){
     h+=blk(`<div style="margin:18px 0 6px;font-size:18px;font-weight:800;color:${C.pur};border-right:5px solid ${C.pur};padding-right:10px">منتجات وصلت بدال المطلوب (${wTot} قطعة)</div>
       <table style="width:100%;border-collapse:collapse;font-size:14px"><tr style="background:#f5f1fb"><th style="text-align:right;padding:8px 12px">المنتج اللي وصل</th><th style="padding:8px">العدد</th></tr>
@@ -897,7 +904,7 @@ async function productsPdf(btn){
       <p style="margin:0 0 6px;font-weight:700">سليمة: <b style="color:${C.grn}">${xc('ok')}</b> · بها كسر: <b style="color:${C.red}">${xc('broke')}</b> · بها نقص: <b style="color:${C.org}">${xc('miss')}</b> · مختلف: <b style="color:${C.pur}">${xc('diff')}</b>${xc('none')?' · ما انفحصتش: '+xc('none'):''}</p>
       <table style="width:100%;border-collapse:collapse;font-size:13px"><tr style="background:#fff4e5"><th style="text-align:right;padding:7px 10px">الكود</th><th style="padding:7px">الحالة</th><th style="text-align:right;padding:7px">التفاصيل</th><th style="padding:7px">وقت الوصول</th></tr>
       ${xs.map(c=>`<tr><td style="padding:6px 10px;border-top:1px solid ${C.line};direction:ltr;text-align:right;font-weight:700">${esc(c)}</td><td style="text-align:center;border-top:1px solid ${C.line};font-weight:800;color:${XL[xstat(c)][2]}">${XL[xstat(c)][0]}</td><td style="border-top:1px solid ${C.line}">${esc(R[c].res==='غير مسجل'?'':R[c].det||'')}</td><td style="text-align:center;border-top:1px solid ${C.line}">${esc(R[c].day+' '+R[c].time.slice(0,5))}</td></tr>`).join('')}</table>
-      <p style="color:${C.mut};font-size:12px;margin:6px 0 0">طرود وصلت للمخزن ومش موجودة في أي كشف رواجع مرفوع. محتواها ما يدخلش في الجدول فوق، راجعها وضيفها يدوي.</p>`);}
+      <p style="color:${C.mut};font-size:12px;margin:6px 0 0">طرود وصلت للمخزن ومش موجودة في أي كشف رواجع مرفوع. اللي الموظف حدد منتجاتها انحسبت في الجدول فوق (عمود «منها زايد»)، وصورة بوليصتها في المنظومة.</p>`);}
   h+=blk(`<div style="display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:30px">${['أمين المخزن (استلم وعدّ)','المراجعة'].map(t=>`<div style="border-top:2px solid #333;padding-top:6px;font-weight:700">${t}<div style="color:${C.mut};font-weight:500;font-size:12px;margin-top:18px">الاسم: ................................ التاريخ: ............</div></div>`).join('')}</div>`);
   const host=document.createElement('div');
   host.style.cssText='position:fixed;left:-10000px;top:0;width:794px;background:#fff;color:#111;direction:rtl;font:14px/1.45 Tajawal,Tahoma,sans-serif';

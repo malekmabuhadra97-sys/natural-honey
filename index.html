@@ -195,6 +195,13 @@ summary::before{content:'▾';margin-inline-end:8px;color:var(--red)}details[ope
 .rph .old{min-height:44px;display:inline-flex;align-items:center;border-radius:10px;padding:0 10px;background:var(--bg);font-weight:800;font-size:14px}
 .rph label{min-height:44px;display:inline-flex;align-items:center;gap:6px;border:2px dashed var(--red);color:var(--red);border-radius:10px;padding:0 12px;font-weight:800;cursor:pointer}
 .rwarn{border-radius:12px;padding:10px;font-weight:800;margin:8px 0}
+.xrow{display:grid;grid-template-columns:1fr 84px 44px;gap:6px;align-items:center;margin-top:8px}
+.xrow select,.xrow input{min-height:52px;border:2px solid var(--line);border-radius:12px;padding:0 10px;font:inherit;font-size:16px;background:var(--bg);color:var(--ink);width:100%}
+.xrow input.q{text-align:center;font-size:22px;font-weight:800}
+.xrow .x{min-height:52px;border:0;border-radius:12px;background:var(--bg);color:var(--red);font-size:22px;font-weight:800;cursor:pointer}
+.xrow input.o{grid-column:1/-1}
+.xwb img{width:100%;max-height:260px;object-fit:contain;border-radius:12px;border:2px solid var(--ok);background:#000}
+.xwb label{min-height:64px;display:flex;align-items:center;justify-content:center;gap:8px;border:2px dashed var(--red);color:var(--red);border-radius:12px;font-weight:800;font-size:17px;cursor:pointer;margin-top:8px}
 .rflash{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:60;color:#fff;padding:10px 16px;border-radius:12px;font-weight:800;max-width:92vw;text-align:center}
 </style>
   <details class="card guide">
@@ -548,8 +555,8 @@ function onCode(c){
   c=String(c).trim();if(!c)return;
   const p=find(c);
   if(p){check(p);return}
-  // كود مش في الكشف: الموظف يفحصه عادي، والتصنيف «زايد» يطلع للأدمن بس
-  check({mid:'',code:c,type:'',name:'',city:'',phone:'',items:[{n:'محتوى الطرد',q:1}],x:1});
+  // كود مش في الكشف: يصوّر البوليصة ويحدد المنتجات، وبعدها فحص عادي. كلمة «زايد» تطلع للأدمن بس
+  openExtra(c);
 }
 $('rScan').onclick=()=>NH.openRetCam();
 
@@ -581,15 +588,75 @@ async function send(body,btn){
     busy=false;
     if(r.ok){$('rSync').textContent='✓ محفوظ '+r.time;return r}
     if(r.error==='pin'){NH.logout();return null}
-    flash(r.error==='drive'?'ما قدرناش نحفظ الصور. بلّغ المشرف':'ما تحفظش، عاود','var(--red)');return null;
+    flash(r.error==='drive'?'ما قدرناش نحفظ الصور. بلّغ المشرف':r.error==='locked'?'🔒 الطرد هذا مهمته انقفلت وما يتعدّلش. بلّغ المشرف':'ما تحفظش، عاود','var(--red)');return null;
   }catch(e){busy=false;flash('ما فيش نت؟ ما تحفظش الفحص، عاود لما يرجع النت','var(--red)');return null}
+}
+// ===== طرد مش في الكشف =====
+const xData=c=>{try{return got[c]&&got[c].data?JSON.parse(got[c].data):[]}catch(e){return []}};
+// مكان صورة البوليصة في قائمة صور الطرد (wb = رقمها من 1)
+const wbIdOf=c=>{const d=xData(c),ph=(got[c]&&got[c].photos)||[];return d[0]&&d[0].wb?ph[(+d[0].wb||1)-1]||'':''};
+function openExtra(c){
+  const d=xData(c);
+  if(got[c]&&d.length&&d.every(x=>x.n)){ // انحفظ قبل بالطريقة الجديدة: نفتح الفحص مباشرة
+    const ph=got[c].photos||[];
+    const w=wbIdOf(c);check(Object.assign(xp(c),{items:d.map(x=>({n:x.n,q:+x.q||1})),wb:{keep:w?[w]:[],photo:''}}));return}
+  addExtra(c,null);
+}
+function prodNames(){
+  const f={};PA.forEach(p=>p.items.forEach(it=>{if(it.n&&!/^محتوى الطرد/.test(it.n))f[it.n]=(f[it.n]||0)+1}));
+  Object.keys(got).forEach(c=>xData(c).forEach(x=>{if(x.n)f[x.n]=(f[x.n]||0)+1}));
+  return Object.keys(f).sort((a,b)=>f[b]-f[a]);
+}
+function addExtra(c,st0){
+  const names=prodNames();const OTHER='__other';
+  const st=st0||{wb:{keep:[],photo:''},rows:[{n:'',o:'',q:1}]};
+  const hasWb=()=>st.wb.keep.length||st.wb.photo;
+  const draw=()=>{
+    open(`<h2 dir="ltr" style="text-align:right">${esc(c)}</h2>
+    <div class="rwarn" style="background:light-dark(#fff1db,#3a2a10);color:light-dark(#7a4700,#ffd28a)">الطرد هذا ما عندناش بياناته. صوّر البوليصة كاملة، وحدد المنتجات اللي فيه، وبعدها افحصه عادي.</div>
+    <div class="rprod xwb"><div class="h"><span>1) 📄 صورة البوليصة كاملة</span><span style="color:var(--red)">إجباري</span></div>
+      ${st.wb.photo?`<img src="${st.wb.photo}" alt="صورة البوليصة">`:st.wb.keep.length?'<p style="margin:8px 0 0;font-weight:800;color:var(--ok)">✓ صورة البوليصة محفوظة</p>':''}
+      <label>📷 ${hasWb()?'إعادة تصوير البوليصة':'تصوير البوليصة'}<input type="file" accept="image/*" capture="environment" id="wbIn" hidden></label>
+      <p class="t" style="margin:6px 0 0">خلّي البوليصة كلها داخل الصورة، والكتابة واضحة.</p></div>
+    <div class="rprod"><div class="h"><span>2) 📦 المنتجات اللي في الطرد</span></div>
+      ${st.rows.map((r,i)=>`<div class="xrow"><select id="xn${i}" data-i="${i}" aria-label="المنتج ${i+1}"><option value="">— اختار المنتج —</option>${names.map(n=>`<option${r.n===n?' selected':''}>${esc(n)}</option>`).join('')}<option value="${OTHER}"${r.n===OTHER?' selected':''}>منتج آخر (اكتب اسمه)</option></select>
+        <input class="q" id="xq${i}" data-i="${i}" type="number" inputmode="numeric" min="1" max="99" value="${r.q||''}" aria-label="الكمية">
+        <button class="x" data-i="${i}" aria-label="حذف المنتج"${st.rows.length<2?' disabled style="opacity:.3"':''}>×</button>
+        ${r.n===OTHER?`<input class="o" id="xo${i}" data-i="${i}" type="text" maxlength="80" value="${esc(r.o)}" placeholder="اكتب اسم المنتج">`:''}</div>`).join('')}
+      <button class="btn ralt" id="xAdd" style="margin-top:10px">+ إضافة منتج ثاني</button></div>
+    <button class="btn rbig" id="xGo" style="background:var(--navy)">متابعة للفحص ←</button>
+    <button class="btn ralt" id="cancel">إلغاء</button>`);
+    const box=$('rsheetIn');
+    box.querySelectorAll('select').forEach(el=>el.onchange=()=>{st.rows[+el.dataset.i].n=el.value;draw();const o=$('xo'+el.dataset.i);if(o)o.focus()});
+    box.querySelectorAll('input.q').forEach(el=>el.oninput=()=>{st.rows[+el.dataset.i].q=Math.max(0,parseInt(el.value,10)||0)});
+    box.querySelectorAll('input.o').forEach(el=>el.oninput=()=>{st.rows[+el.dataset.i].o=el.value.replace(/[|×]/g,' ')});
+    box.querySelectorAll('.xrow .x').forEach(el=>el.onclick=()=>{if(st.rows.length>1){st.rows.splice(+el.dataset.i,1);draw()}});
+    $('xAdd').onclick=()=>{st.rows.push({n:'',o:'',q:1});draw()};
+    $('wbIn').onchange=()=>{const f=$('wbIn').files[0];if(!f)return;const r=new FileReader();r.onload=async()=>{st.wb.photo=await shrink(r.result);st.wb.keep=[];draw()};r.readAsDataURL(f)};
+    $('cancel').onclick=()=>{if(!busy)close()};
+    $('xGo').onclick=()=>{
+      if(!hasWb()){flash('صوّر البوليصة كاملة قبل ما تكمل','var(--red)');return}
+      const items=[];
+      for(let i=0;i<st.rows.length;i++){const r=st.rows[i];const n=(r.n===OTHER?r.o:r.n).trim();
+        if(!n){flash('اختار المنتج رقم '+(i+1)+(r.n===OTHER?' واكتب اسمه':''),'var(--red)');const e=$(r.n===OTHER?'xo'+i:'xn'+i);if(e)e.focus();return}
+        if(!(r.q>=1&&r.q<=99)){flash('اكتب كمية «'+n+'» (من 1 إلى 99)','var(--red)');const e=$('xq'+i);if(e)e.focus();return}
+        items.push({n,q:r.q})}
+      check(Object.assign(xp(c),{items,wb:st.wb,back:st}));
+    };
+  };
+  draw();
 }
 function check(p0){
   const p=p0.items.length?p0:Object.assign({},p0,{items:[{n:'محتوى الطرد (ما انقراش من الكشف)',q:1}]});
   const prev=got[p.code];let pd=[];try{pd=prev&&prev.data?JSON.parse(prev.data):[]}catch(e){}
+  if(prev&&SHUT[p.mid]&&(prev.day+' '+prev.time)<=SHUT[p.mid]){
+    open(`<h2 dir="ltr" style="text-align:right">${esc(p.code)}</h2><div class="rwarn" style="background:light-dark(#e7f0ff,#14213b);color:light-dark(#13254a,#cfe0ff)">🔒 الطرد هذا انفحص يوم ${esc(prev.day)} ومهمته انقفلت، فما يتعدّلش. لو فيه غلط، بلّغ المشرف.</div><p style="margin:8px 0 0">${chipOf(prev)} ${esc(prev.det||'').replace(/ \| /g,' · ')}</p><button class="btn ralt" id="cancel" style="margin-top:14px">رجوع</button>`);
+    $('cancel').onclick=close;return}
+  if(p.x&&!p.wb){openExtra(p.code);return}
+  const wb=p.wb||{keep:[],photo:''};
   // لكل منتج: sel = ok | broke | miss | diff ، n = عدد القطع ، w = المنتج اللي وصل بداله
   const st=p.items.map((it,i)=>{const d=pd[i]||{};const b=+d.b||0,m=+d.m||0,x=+d.d||0;return {sel:b?'broke':m?'miss':x?'diff':'ok',n:b||m||x,w:d.w||''}});
-  const photos=[];let keep=prev?(prev.photos||[]).slice():[];
+  const photos=[];const wbOld=p.x?wbIdOf(p.code):'';let keep=prev?(prev.photos||[]).filter(x=>x!==wbOld):[];
   const LBL={broke:'المكسورة',miss:'الناقصة',diff:'اللي تبدّلت'};
   const needPhoto=()=>st.some(s=>s.sel==='broke'||s.sel==='diff');
   const sumTxt=()=>{const c=k=>st.reduce((a,x)=>a+(x.sel===k?x.n:0),0);const b=c('broke'),m=c('miss'),d=c('diff');const parts=[b?b+' قطعة مكسورة':'',m?m+' قطعة ناقصة':'',d?d+' قطعة منتج مختلف':''].filter(Boolean);
@@ -598,6 +665,7 @@ function check(p0){
   const draw=()=>{
     open(`<h2 dir="ltr" style="text-align:right">${esc(p.code)}</h2>
     ${p.x?'':`<p style="margin:0">${esc(p.name)} · ${esc(p.city)} · <span dir="ltr">${esc(p.phone)}</span></p>`}
+    ${p.x?`<div class="rwarn" style="background:light-dark(#e3f6ea,#0f2a1b);color:light-dark(#1a6b3c,#9be3b8);display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><span>📄 صورة البوليصة ✓ · ${p.items.length} منتج</span><button class="btn ralt" id="xEdit" style="width:auto;min-height:44px;margin:0;padding:0 12px">✎ تعديل المنتجات</button></div>`:''}
     ${p.type==='مدفوع'?'<div class="rwarn" style="background:light-dark(#fff1db,#3a2a10);color:light-dark(#7a4700,#ffd28a)">⚠️ هذا الطرد مسجّل «مدفوع» في الكشف، والطرد المدفوع لا يُفترض أن يرجع. افحصه كالمعتاد وبلّغ المشرف.</div>':''}
     ${prev?'<div class="rwarn" style="background:light-dark(#e7f0ff,#14213b);color:light-dark(#13254a,#cfe0ff)">تم فحص هذا الطرد من قبل ('+esc(prev.day)+'). يمكنك تعديل الفحص ثم الحفظ.</div>':''}
     <div class="rtip">افتح الطرد وتأكد من كل منتج قبل الحفظ.</div>
@@ -621,6 +689,7 @@ function check(p0){
     $('rsheetIn').querySelectorAll('input.rwhat').forEach(inp=>inp.addEventListener('input',()=>{st[+inp.dataset.i].w=inp.value.replace(/[|]/g,' ');inp.style.borderColor=inp.value.trim()?'var(--ok)':'var(--red)'}));
     const ph=$('phIn');if(ph)ph.onchange=()=>{const f=ph.files[0];if(!f)return;const r=new FileReader();r.onload=async()=>{const u=await shrink(r.result);photos.push(u);draw()};r.readAsDataURL(f)};
     $('save').onclick=()=>save(false);$('cancel').onclick=()=>{if(!busy)close()};
+    const xe=$('xEdit');if(xe)xe.onclick=()=>{if(busy)return;addExtra(p.code,p.back||{wb,rows:p.items.map(it=>({n:it.n,o:'',q:it.q}))})};
   };
   const save=async(allOk)=>{
     if(busy)return;
@@ -637,10 +706,14 @@ function check(p0){
       if(s.sel==='miss')return it.n+' × '+it.q+': '+s.n+' ناقصة · '+(it.q-s.n)+' موجودة';
       if(s.sel==='diff')return it.n+' × '+it.q+': '+s.n+' وصل بدالها «'+s.w.trim()+'» · '+(it.q-s.n)+' صحيحة';
       return it.n+' × '+it.q+': سليم'}).join(' | ')||'—';
-    const data=JSON.stringify(st.map(s=>({b:s.sel==='broke'?s.n:0,m:s.sel==='miss'?s.n:0,d:s.sel==='diff'?s.n:0,w:s.sel==='diff'?s.w.trim():''})));
     if(res==='سليم')keep=[];
+    // صورة البوليصة (للطرد اللي مش في الكشف) ما تنمسحش، ونحفظو مكانها في القائمة
+    const wbKeep=p.x?(wb.photo?[]:wb.keep.slice(0,1)):[],wbNew=p.x&&wb.photo?[wb.photo.split(',')[1]]:[];
+    keep=wbKeep.concat(keep);
+    const wbPos=wbKeep.length?1:keep.length+1;
+    const data=JSON.stringify(st.map((s,i)=>Object.assign({b:s.sel==='broke'?s.n:0,m:s.sel==='miss'?s.n:0,d:s.sel==='diff'?s.n:0,w:s.sel==='diff'?s.w.trim():''},p.x?{n:p.items[i].n,q:p.items[i].q}:{},p.x&&i===0?{wb:wbPos}:{})));
     const btn=allOk?$('allOk'):$('save');const old=btn.textContent;btn.disabled=true;btn.textContent=photos.length?'جاري رفع الصور والحفظ…':'جاري الحفظ…';
-    const r=await send({code:p.code,mid:p.mid,res,det,data,keep,photos:res==='سليم'?[]:photos.map(u=>u.split(',')[1])},btn);
+    const r=await send({code:p.code,mid:p.mid,res,det,data,keep,photos:wbNew.concat(res==='سليم'?[]:photos.map(u=>u.split(',')[1]))},btn);
     if(!r){btn.disabled=false;btn.textContent=old;return}
     got[p.code]={mid:p.mid,res,det,data,photos:r.photos||[],day:r.day,time:r.time};
     close();render();const s=stat(got[p.code]);
@@ -650,7 +723,7 @@ function check(p0){
 }
 
 $('rLt').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;view=b.dataset.v;render()});
-$('rList').addEventListener('click',e=>{const r=e.target.closest('[data-open]');if(r){const p=find(r.dataset.open)||xp(r.dataset.open);check(p)}});
+$('rList').addEventListener('click',e=>{const r=e.target.closest('[data-open]');if(r){const p=find(r.dataset.open);if(p)check(p);else openExtra(r.dataset.open)}});
 let cur='new';
 const tab=t=>{cur=t;$('tNew').setAttribute('aria-selected',t==='new');$('tRet').setAttribute('aria-selected',t==='ret');$('pNew').hidden=t!=='new';$('pRet').hidden=t!=='ret';try{localStorage.setItem('nh-tab',t)}catch(e){};if(t==='ret')load()};
 $('tNew').onclick=()=>tab('new');$('tRet').onclick=()=>tab('ret');
