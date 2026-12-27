@@ -45,14 +45,30 @@ header p{margin:0;font-size:13px;opacity:.8}
 
 <div id="app" hidden>
 <style>
-.aseg{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:5px;margin-bottom:14px}
+.aseg{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:5px;margin-bottom:14px}
 .aseg button{min-height:52px;border:0;border-radius:10px;background:transparent;color:var(--mut);font:800 17px Tajawal,system-ui,sans-serif;cursor:pointer}
 .aseg button[aria-selected=true]{background:var(--red);color:#fff}
 .aseg button:focus-visible{outline:3px solid var(--navy);outline-offset:2px}
 </style>
 <div class="aseg" role="tablist" aria-label="أقسام الأدمن">
+  <button role="tab" id="aTSt" aria-selected="false" aria-controls="aSt">🖨 إنشاء طلبيات</button>
   <button role="tab" id="aTNew" aria-selected="true" aria-controls="aNew">📦 تجهيز الطلبيات</button>
   <button role="tab" id="aTRet" aria-selected="false" aria-controls="aRet">↩ الرواجع</button>
+</div>
+<div id="aSt" role="tabpanel" hidden>
+<style>
+#stBar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 14px;margin-bottom:10px}
+#stBar label{display:flex;align-items:center;gap:8px;font-weight:800;cursor:pointer;min-height:44px}
+#stBar input{width:22px;height:22px;accent-color:var(--ok)}
+#stMsg{flex:1 1 260px;font-weight:700;font-size:15px}
+#stMsg.ok{color:var(--ok)}#stMsg.bad{color:var(--red)}
+#stFrame{width:100%;height:1400px;border:0;border-radius:14px;background:#eef0f3;display:block}
+</style>
+<div id="stBar">
+  <label><input type="checkbox" id="stReg" checked> سجّل البوليصات في المنظومة تلقائي</label>
+  <span id="stMsg" class="t">ارفع ملف النورس في المحطة تحت: يتجهز ملف الطباعة زي العادة، وتنسجل البوليصات في المنظومة في نفس الوقت.</span>
+</div>
+<iframe id="stFrame" title="محطة البوليصات"></iframe>
 </div>
 <div id="aNew" role="tabpanel">
 
@@ -475,8 +491,9 @@ $('okBtn').onclick=async()=>{
 /* PDF: حفظ صفحات البوليصات الأصلية وطباعة الباقي */
 const b64of=bytes=>{let s='';const CH=0x8000;for(let i=0;i<bytes.length;i+=CH)s+=String.fromCharCode.apply(null,bytes.subarray(i,i+CH));return btoa(s)};
 const bytesOf=b64=>{const s=atob(b64),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u};
-async function savePages(src,msg){
-  if(!window.PDFLib||!src||!src.length){$('upMsg').textContent=msg;return}
+async function savePages(src,msg,el){
+  el=el||$('upMsg');const out={set textContent(t){el.textContent=t}};
+  if(!window.PDFLib||!src||!src.length){el.textContent=msg;return}
   const docs=new Map();let done=0,batch=[];
   const flush=async()=>{if(!batch.length)return;await post({action:'savePages',pin:PIN,pages:batch});batch=[]};
   try{
@@ -484,15 +501,41 @@ async function savePages(src,msg){
       if(!docs.has(p.buf))docs.set(p.buf,await PDFLib.PDFDocument.load(p.buf));
       const one=await PDFLib.PDFDocument.create();const [pg]=await one.copyPages(docs.get(p.buf),[p.idx]);one.addPage(pg);
       batch.push({code:p.code,b64:b64of(await one.save())});done++;
-      $('upMsg').textContent=msg+' · جاري حفظ صفحات PDF '+done+' من '+src.length+'…';
+      out.textContent=msg+' · جاري حفظ صفحات PDF '+done+' من '+src.length+'…';
       if(batch.length>=6)await flush();
     }
     await flush();
     post({action:'cleanPages',pin:PIN}).catch(()=>{});
-    $('upMsg').textContent=msg+' · ✓ صفحات PDF محفوظة للطباعة';
-  }catch(e){$('upMsg').textContent=msg+' · ⚠️ صفحات PDF ما تحفظتش كلها (ما فيش نت؟). ارفع الملف مرة ثانية باش تكمل.'}
+    out.textContent=msg+' · ✓ صفحات PDF محفوظة للطباعة';
+  }catch(e){out.textContent=msg+' · ⚠️ صفحات PDF ما تحفظتش كلها (ما فيش نت؟). ارفع الملف مرة ثانية باش تكمل.'}
 }
 $('pdfBtn').onclick=e=>savePdf(e.currentTarget);
+
+/* ===== شاشة «إنشاء طلبيات»: المحطة + تسجيل تلقائي في المنظومة ===== */
+const stSay=(t,c)=>{$('stMsg').className=c||'';$('stMsg').textContent=t};
+let stBusy=false;
+async function stationRegister(name,buf){
+  if(!$('stReg').checked){stSay('التسجيل في المنظومة مطفي: الملف اتجهز للطباعة بس، وما انسجلش.','t');return}
+  if(stBusy){stSay('فيه ملف ثاني يتسجّل توا، استنى لين يكمل وعاود','bad');return}
+  if(!window.pdfjsLib||!window.ZXingWASM){stSay('مكتبة قراءة الأكواد ما تحمّلتش. حدّث الصفحة وارفع الملف مرة ثانية.','bad');return}
+  stBusy=true;
+  try{
+    const r=await readPdf(new File([buf],name,{type:'application/pdf'}),(i,n)=>stSay('جاري تسجيل البوليصات في المنظومة… قراءة الأكواد صفحة '+i+' من '+n));
+    const uniq=[...new Set(r.codes)];
+    if(!uniq.length){stSay('⚠️ ما لقيتش أكواد بوليصات في الملف، فما انسجلش شي في المنظومة. تأكد إنه ملف النورس.','bad');return}
+    const res=await post({action:'addFile',pin:PIN,id:newId(),name:name.replace(/\.pdf$/i,'').slice(0,150),codes:uniq});
+    if(!res.ok){stSay(res.error==='pin'?'رمز الأدمن غلط، ادخل من جديد':'ما انسجلتش البوليصات في المنظومة، عاود رفع الملف','bad');return}
+    const msg='✓ انسجلت '+res.added+' بوليصة في المنظومة'+(res.dup?' ('+res.dup+' كانت مسجّلة قبل)':'')+' · الموظف يقدر يبدأ التصوير'+(r.failed.length?' · ⚠️ صفحات ما انقرا منها باركود: '+r.failed.join('، '):'');
+    stSay(msg,'ok');load();
+    await savePages(r.pages.map(p=>({code:p.code,idx:p.idx,buf:r.buf})),msg,$('stMsg'));
+  }catch(e){stSay('ما قدرناش نسجّل البوليصات (ما فيش نت؟). ملف الطباعة سليم، وتقدر تعاود رفعه للتسجيل.','bad')}
+  finally{stBusy=false}
+}
+window.addEventListener('message',e=>{
+  if(e.origin!==location.origin||!e.data||e.source!==$('stFrame').contentWindow)return;
+  if(e.data.type==='nh-station-h')$('stFrame').style.height=Math.max(700,Math.min(6000,e.data.h+20))+'px';
+  if(e.data.type==='nh-station-file'&&e.data.buf)stationRegister(String(e.data.name||'ملف النورس.pdf'),e.data.buf);
+});
 $('xlsBtn').onclick=()=>{
   if(!D||!window.XLSX)return;
   const wb=XLSX.utils.book_new();wb.Workbook={Views:[{RTL:true},{RTL:true},{RTL:true},{RTL:true},{RTL:true}]};
@@ -719,9 +762,9 @@ $('rDay').addEventListener('change',()=>{RALL=false;renderAll()});
 $('rPrevD').onclick=()=>rShift(-1);$('rNextD').onclick=()=>rShift(1);$('rToday').onclick=()=>rSet(today());
 $('rAllD').onclick=()=>{RALL=!RALL;renderAll()};
 $('rDayRep').onclick=()=>{sel='day:'+rd();renderMan();renderRep();$('rRepCard').scrollIntoView({behavior:'smooth',block:'start'})};
-const aTab=t=>{$('aTNew').setAttribute('aria-selected',t==='new');$('aTRet').setAttribute('aria-selected',t==='ret');$('aNew').hidden=t!=='new';$('aRet').hidden=t!=='ret';try{localStorage.setItem('nh-admin-tab',t)}catch(e){};if(t==='ret')load()};
-$('aTNew').onclick=()=>aTab('new');$('aTRet').onclick=()=>aTab('ret');
-try{if(localStorage.getItem('nh-admin-tab')==='ret')aTab('ret')}catch(e){}
+const aTab=t=>{$('aTSt').setAttribute('aria-selected',t==='st');$('aTNew').setAttribute('aria-selected',t==='new');$('aTRet').setAttribute('aria-selected',t==='ret');$('aSt').hidden=t!=='st';$('aNew').hidden=t!=='new';$('aRet').hidden=t!=='ret';try{localStorage.setItem('nh-admin-tab',t)}catch(e){};if(t==='ret')load();if(t==='st'&&!$('stFrame').src)$('stFrame').src='station.html'};
+$('aTSt').onclick=()=>aTab('st');$('aTNew').onclick=()=>aTab('new');$('aTRet').onclick=()=>aTab('ret');
+try{const t=localStorage.getItem('nh-admin-tab');if(t==='ret'||t==='st')aTab(t)}catch(e){}
 
 /* رفع كشف رواجع */
 $('rPick').onclick=()=>$('rPdf').click();
