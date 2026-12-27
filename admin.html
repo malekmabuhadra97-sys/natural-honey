@@ -609,7 +609,7 @@ function counts(list){const ins=list.filter(p=>R[p.code]);return {all:list.lengt
 function renderMan(){
   const ms=scopeM();
   if(!ms.length){$('rMan').innerHTML=`<p class="t">${M.length?'ما فيش كشوف رواجع انرفعت يوم '+esc(rd())+'. اختار يوم ثاني أو اضغط «كل الأيام».':'ما فيش كشوف رواجع مرفوعة لسه. ارفع أول كشف من فوق.'}</p>`;return}
-  $('rMan').innerHTML=`<div class="scroll" style="max-height:340px"><table><thead><tr><th>المهمة</th><th>الملف</th><th>تاريخ الرفع</th><th>الطرود</th><th>سليم</th><th>كسر</th><th>نقص</th><th>مختلف</th><th>لم يصل</th><th></th></tr></thead><tbody>${ms.slice().reverse().map(m=>{const k=counts(parcelsOf(m.id));return `<tr style="${sel===m.id?'background:light-dark(#eef4ff,#14213b)':''}"><td><b>${esc(m.task||'—')}</b></td><td>${esc(m.name)}</td><td>${esc(m.day)} ${esc(m.time)}</td><td>${k.all}</td><td style="color:var(--ok);font-weight:800">${k.ok}</td><td style="color:var(--red);font-weight:800">${k.broke}</td><td style="color:var(--warn);font-weight:800">${k.miss}</td><td style="color:#6b3fa0;font-weight:800">${k.diff}</td><td>${k.left}</td><td style="white-space:nowrap"><button class="dchip rView" data-id="${esc(m.id)}" aria-pressed="${sel===m.id}">عرض</button> <button class="dchip rPdfRow" data-id="${esc(m.id)}">⬇ PDF</button> <button class="del rDel" data-id="${esc(m.id)}" data-n="${esc(m.task||m.name)}">حذف</button></td></tr>`}).join('')}</tbody></table></div>
+  $('rMan').innerHTML=`<div class="scroll" style="max-height:340px"><table><thead><tr><th>المهمة</th><th>الملف</th><th>تاريخ الرفع</th><th>الطرود</th><th>سليم</th><th>كسر</th><th>نقص</th><th>مختلف</th><th>لم يصل</th><th></th></tr></thead><tbody>${ms.slice().reverse().map(m=>{const k=counts(parcelsOf(m.id));return `<tr style="${sel===m.id?'background:light-dark(#eef4ff,#14213b)':''}"><td><b>${esc(m.task||'—')}</b></td><td>${esc(m.name)}</td><td>${esc(m.day)} ${esc(m.time)}</td><td>${k.all}</td><td style="color:var(--ok);font-weight:800">${k.ok}</td><td style="color:var(--red);font-weight:800">${k.broke}</td><td style="color:var(--warn);font-weight:800">${k.miss}</td><td style="color:#6b3fa0;font-weight:800">${k.diff}</td><td>${k.left}</td><td style="white-space:nowrap"><button class="dchip rView" data-id="${esc(m.id)}" aria-pressed="${sel===m.id}">عرض</button> <button class="dchip rPdfRow" data-id="${esc(m.id)}">⬇ PDF</button> <button class="dchip rProdRow" data-id="${esc(m.id)}">📦 المنتجات</button> <button class="del rDel" data-id="${esc(m.id)}" data-n="${esc(m.task||m.name)}">حذف</button></td></tr>`}).join('')}</tbody></table></div>
   ${ms.length>1?`<button class="dchip rView" data-id="all" aria-pressed="${sel==='all'}" style="margin-top:8px">كل الكشوف مع بعض</button>`:''}`;
 }
 function itemsTxt(p){return p.items.map(i=>i.n+' × '+i.q).join(' + ')}
@@ -626,7 +626,7 @@ function renderRep(){
   const rec=p=>R[p.code]?`<button class="dscan rUndo" data-c="${esc(p.code)}" title="يرجع الطرد «لم يصل» والموظف يعاود يفحصه">إلغاء الاستلام</button>`:'';
   const sec=(t,c,arr,f)=>`<h3 class="rsec" style="color:${c}">${t} (${arr.length})</h3>`+(arr.length?arr.map(f).join(''):'<p class="t" style="margin:0">لا يوجد</p>');
   const base=p=>`<div class="c">${esc(p.code)}</div><div class="i"><div>${esc(p.name)} · ${esc(p.city)} · <span dir="ltr">${esc(p.phone)}</span>${p.type==='مدفوع'?' · <b style="color:var(--warn)">مدفوع</b>':''}</div>`;
-  $('rRep').innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h2 style="margin:0">كشف مطابقة الرواجع · ${esc(r.title)}</h2><button class="btn" id="rPdfBtn" style="background:var(--navy);color:#fff">⬇ حفظ الكشف PDF</button></div>
+  $('rRep').innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h2 style="margin:0">كشف مطابقة الرواجع · ${esc(r.title)}</h2><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="rProdBtn" style="background:var(--ok);color:#fff">📦 كشف المنتجات PDF</button><button class="btn" id="rPdfBtn" style="background:var(--navy);color:#fff">⬇ حفظ الكشف PDF</button></div></div>
   <div class="rkp"><div><b>${r.list.length}</b><span>${r.isDay?'استُلم في اليوم':'في الكشف'}</span></div><div><b style="color:var(--ok)">${r.ok.length}</b><span>وصل سليم</span></div><div><b style="color:var(--red)">${r.broke.length}</b><span>وصل وبه كسر</span></div><div><b style="color:var(--warn)">${r.miss.length}</b><span>وصل وبه نقص</span></div><div><b style="color:#6b3fa0">${r.diff.length}</b><span>منتج مختلف</span></div><div><b>${r.left.length}</b><span>لم يصل</span></div></div>
   <p id="rPdfMsg" style="margin:0;font-weight:700"></p>
   ${sec('💥 وصل وبه كسر','var(--red)',r.broke,p=>`<div class="rr">${base(p)}<div>${esc(R[p.code].det).replace(/ \| /g,'<br>')}</div><div class="t">استُلم ${esc(R[p.code].day)} ${esc(R[p.code].time)}</div><div class="rph">${photoHtml(R[p.code].photos)}</div></div>${rec(p)}</div>`)}
@@ -648,6 +648,7 @@ function renderRepPhotos(){document.querySelectorAll('#rRep .rph').forEach(()=>{
 
 $('rMan').addEventListener('click',e=>{
   const v=e.target.closest('.rView');if(v){sel=v.dataset.id;renderMan();renderRep();$('rRepCard').scrollIntoView({behavior:'smooth',block:'start'});return}
+  const pp=e.target.closest('.rProdRow');if(pp){sel=pp.dataset.id;renderMan();renderRep();const b=$('rProdBtn');if(b)productsPdf(b);return}
   const pr=e.target.closest('.rPdfRow');if(pr){sel=pr.dataset.id;renderMan();renderRep();const b=$('rPdfBtn');if(b)savePdf(b);return}
   const d=e.target.closest('.rDel');if(d)ask('تحذف كشف الرواجع «'+d.dataset.n+'»؟ الطرود اللي فيه تنشال من صفحة الموظف، والفحص اللي تم يبقى محفوظ.',async()=>{
     try{const r=await post({action:'retRemove',id:d.dataset.id});$('rMsg').textContent=r.ok?'تم حذف الكشف':'ما تمش الحذف';if(sel===d.dataset.id)sel='';load()}catch(err){$('rMsg').textContent='ما فيش نت'}});
@@ -655,6 +656,7 @@ $('rMan').addEventListener('click',e=>{
 $('rRep').addEventListener('click',e=>{
   const z=e.target.closest('img[data-z]');if(z){$('rZoom').querySelector('img').src=z.src;$('rZoom').hidden=false;return}
   if(e.target.closest('#rPdfBtn')){savePdf(e.target.closest('#rPdfBtn'));return}
+  if(e.target.closest('#rProdBtn')){productsPdf(e.target.closest('#rProdBtn'));return}
   const u=e.target.closest('.rUndo');if(u)ask('تلغي استلام الطرد '+u.dataset.c+'؟ يرجع «لم يصل» والموظف يعاود يفحصه.',async()=>{
     try{const r=await post({action:'retDelete',code:u.dataset.c});if(!r.ok)throw 0;load()}catch(err){$('rMsg').textContent='ما تمش، تأكد من النت'}});
 });
@@ -793,6 +795,69 @@ async function savePdf(btn){
     pdf.save('كشف مطابقة الرواجع '+(r.title.replace(/[\\/:*?"<>|]/g,''))+'.pdf');
     ($('rPdfMsg')||$('rArchMsg')).textContent='✓ انحفظ الكشف PDF ('+pages.length+' صفحة)';
   }catch(err){console.error(err);($('rPdfMsg')||$('rArchMsg')).textContent='صار خطأ في حفظ PDF، عاود'}
+  host.remove();btn.disabled=false;btn.textContent=old;
+}
+
+/* كشف المنتجات: كم قطعة من كل منتج دخلت المخزن فعليًا (السليم فقط) */
+async function productsPdf(btn){
+  const msg=t=>{($('rPdfMsg')||$('rArchMsg')).textContent=t};
+  if(!window.html2canvas||!window.jspdf){msg('أدوات PDF ما تحمّلتش، حدّث الصفحة');return}
+  const r=report(sel);const old=btn.textContent;btn.disabled=true;btn.textContent='جاري التجهيز…';
+  const C={red:'#d71920',org:'#c77700',pur:'#6b3fa0',grn:'#1a8f4c',nav:'#13254a',mut:'#667085',line:'#e4e7ee'};
+  const T={},W={};const add=(n,k,v)=>{const t=T[n]=T[n]||{exp:0,ok:0,b:0,m:0,d:0,left:0};t[k]+=v};
+  r.list.forEach(p=>{const its=p.items.length?p.items:[{n:'محتوى الطرد',q:1}];
+    let d=[];if(R[p.code]){try{d=JSON.parse(R[p.code].data||'[]')}catch(e){}}
+    its.forEach((it,i)=>{add(it.n,'exp',it.q);
+      if(!R[p.code]){add(it.n,'left',it.q);return}
+      const x=d[i]||{};const b=+x.b||0,m=+x.m||0,dd=+x.d||0;
+      add(it.n,'ok',Math.max(0,it.q-b-m-dd));add(it.n,'b',b);add(it.n,'m',m);add(it.n,'d',dd);
+      if(dd&&x.w){W[x.w]=(W[x.w]||0)+dd}});
+  });
+  const rows=Object.entries(T).sort((a,b)=>b[1].ok-a[1].ok);
+  const S0=rows.reduce((t,[,v])=>{for(const k in v)t[k]=(t[k]||0)+v[k];return t},{});
+  const wRows=Object.entries(W).sort((a,b)=>b[1]-a[1]);const wTot=wRows.reduce((a,[,n])=>a+n,0);
+  const stamp=today()+' · '+new Date().toLocaleTimeString('ar-LY',{hour:'2-digit',minute:'2-digit'});
+  const cell=(v,c,b)=>`<td style="text-align:center;padding:9px 6px;border-top:1px solid ${C.line};font-weight:${b?800:700};color:${v?c:'#c0c5d0'}">${v||'—'}</td>`;
+  const blk=(h,pad)=>`<div class="b" style="padding:${pad||'0 40px'}">${h}</div>`;
+  let h=blk(`<div style="background:${C.nav};color:#fff;border-radius:0 0 18px 18px;padding:26px 40px 20px;position:relative"><div style="position:absolute;top:0;right:0;left:0;height:6px;background:${C.grn}"></div>
+    <div style="font-size:26px;font-weight:800">كشف المنتجات الداخلة للمخزن</div>
+    <div style="opacity:.85;font-size:15px;margin-top:2px">${esc(r.title)} · الكميات الفعلية اللي رجعت للمخزن من الرواجع</div>
+    <div style="opacity:.7;font-size:12px;margin-top:6px">تاريخ الإصدار: ${esc(stamp)}</div></div>`,'0');
+  h+=blk(`<div style="display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:10px;margin:18px 0 6px">
+    <div style="border-radius:14px;background:${C.grn};color:#fff;padding:14px 16px"><div style="font-size:14px;font-weight:700;opacity:.9">إجمالي القطع اللي دخلت المخزن (سليمة)</div><div style="font-size:40px;font-weight:800;line-height:1.1">${S0.ok||0}</div><div style="font-size:12px;opacity:.85">من أصل ${S0.exp||0} قطعة في ${r.isDay?'الطرود المستلمة':'الكشف'}</div></div>
+    ${[['مكسورة',S0.b||0,C.red],['مفقودة',S0.m||0,C.org],[r.isDay?'مختلفة':'لم تصل',r.isDay?(S0.d||0):(S0.left||0),r.isDay?C.pur:'#475467']].map(([t,n,c])=>`<div style="border-radius:14px;border:2px solid ${c};padding:14px 10px;text-align:center"><div style="font-size:30px;font-weight:800;color:${c};line-height:1.1">${n}</div><div style="font-size:13px;font-weight:700">قطعة ${t}</div></div>`).join('')}</div>`);
+  h+=blk(`<div style="margin:16px 0 6px;font-size:18px;font-weight:800;color:${C.nav};border-right:5px solid ${C.grn};padding-right:10px">الكميات لكل منتج</div>`);
+  h+=blk(`<table style="width:100%;border-collapse:separate;border-spacing:0;font-size:14px;border:1px solid ${C.line};border-radius:12px;overflow:hidden">
+    <tr style="background:#f5f6fa;font-size:13px"><th style="text-align:right;padding:10px 12px">المنتج</th><th style="padding:8px">في ${r.isDay?'الطرود':'الكشف'}</th><th style="padding:8px;background:#e8f6ee;color:${C.grn}">دخل المخزن</th><th style="padding:8px;color:${C.red}">مكسور</th><th style="padding:8px;color:${C.org}">مفقود</th><th style="padding:8px;color:${C.pur}">مختلف</th>${r.isDay?'':`<th style="padding:8px">لم يصل</th>`}</tr>
+    ${rows.map(([n,v],i)=>`<tr style="background:${i%2?'#fbfbfd':'#fff'}"><td style="padding:9px 12px;border-top:1px solid ${C.line};font-weight:800">${esc(n)}</td>${cell(v.exp,'#333')}<td style="text-align:center;padding:9px 6px;border-top:1px solid ${C.line};background:#f1faf4;font-weight:800;font-size:17px;color:${C.grn}">${v.ok}</td>${cell(v.b,C.red)}${cell(v.m,C.org)}${cell(v.d,C.pur)}${r.isDay?'':cell(v.left,'#475467')}</tr>`).join('')}
+    <tr style="background:${C.nav};color:#fff;font-weight:800"><td style="padding:10px 12px">الإجمالي</td><td style="text-align:center">${S0.exp||0}</td><td style="text-align:center;background:${C.grn};font-size:17px">${S0.ok||0}</td><td style="text-align:center">${S0.b||0}</td><td style="text-align:center">${S0.m||0}</td><td style="text-align:center">${S0.d||0}</td>${r.isDay?'':`<td style="text-align:center">${S0.left||0}</td>`}</tr></table>
+    <p style="color:${C.mut};font-size:12px;margin:6px 0 0">«دخل المخزن» = القطع السليمة فقط من الطرود اللي وصلت وانفحصت. المكسور والمفقود والمختلف ما يدخلوش في رصيد المنتج.</p>`);
+  if(wRows.length){
+    h+=blk(`<div style="margin:18px 0 6px;font-size:18px;font-weight:800;color:${C.pur};border-right:5px solid ${C.pur};padding-right:10px">منتجات وصلت بدال المطلوب (${wTot} قطعة)</div>
+      <table style="width:100%;border-collapse:collapse;font-size:14px"><tr style="background:#f5f1fb"><th style="text-align:right;padding:8px 12px">المنتج اللي وصل</th><th style="padding:8px">العدد</th></tr>
+      ${wRows.map(([n,c])=>`<tr><td style="padding:8px 12px;border-top:1px solid ${C.line};font-weight:700">${esc(n)}</td><td style="text-align:center;border-top:1px solid ${C.line};font-weight:800;color:${C.pur}">${c}</td></tr>`).join('')}</table>
+      <p style="color:${C.mut};font-size:12px;margin:6px 0 0">هذي قطع وصلت فعليًا للمخزن لكنها مش اللي كان في الطرد. راجعها قبل ما تضيفها للرصيد.</p>`);
+  }
+  h+=blk(`<div style="display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:30px">${['أمين المخزن (استلم وعدّ)','المراجعة'].map(t=>`<div style="border-top:2px solid #333;padding-top:6px;font-weight:700">${t}<div style="color:${C.mut};font-weight:500;font-size:12px;margin-top:18px">الاسم: ................................ التاريخ: ............</div></div>`).join('')}</div>`);
+  const host=document.createElement('div');
+  host.style.cssText='position:fixed;left:-10000px;top:0;width:794px;background:#fff;color:#111;direction:rtl;font:14px/1.45 Tajawal,Tahoma,sans-serif';
+  host.innerHTML=h+'<div class="b" style="height:30px"></div>';document.body.appendChild(host);
+  try{
+    const PH=1123,TOP=30,BOT=50;
+    const S=Math.max(1,Math.min(2,Math.sqrt(15e6/(794*Math.max(1,host.scrollHeight)))));
+    const cv=await html2canvas(host,{scale:S,backgroundColor:'#ffffff'});
+    const tops=[...host.querySelectorAll('.b')].map(b=>({t:b.offsetTop,h:b.offsetHeight}));
+    const pages=[];let start=0;
+    while(start<host.scrollHeight-1){const lim=start+(pages.length?PH-TOP-BOT:PH-BOT);let end=start;for(const b of tops){if(b.t>=start&&b.t+b.h<=lim)end=b.t+b.h}if(end<=start)end=Math.min(lim,host.scrollHeight);pages.push([start,end]);start=end}
+    const pdf=new jspdf.jsPDF({unit:'pt',format:'a4'});
+    pages.forEach(([a,b],i)=>{const pc=document.createElement('canvas');pc.width=794*S;pc.height=PH*S;const x=pc.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,pc.width,pc.height);
+      x.drawImage(cv,0,a*S,794*S,(b-a)*S,0,(i?TOP:0)*S,794*S,(b-a)*S);
+      if(i){x.fillStyle=C.grn;x.fillRect(0,0,794*S,4*S);x.fillStyle=C.nav;x.font='bold '+(11*S)+'px Tajawal, Tahoma, sans-serif';x.textAlign='right';x.fillText('كشف المنتجات الداخلة للمخزن · '+r.title,(794-40)*S,20*S)}
+      x.fillStyle='#98a2b3';x.fillRect(40*S,(PH-40)*S,(794-80)*S,1*S);x.fillStyle='#666';x.font=(11*S)+'px Tajawal, Tahoma, sans-serif';x.textAlign='left';x.fillText('صفحة '+(i+1)+' من '+pages.length,40*S,(PH-24)*S);
+      if(i)pdf.addPage();pdf.addImage(pc.toDataURL('image/jpeg',.92),'JPEG',0,0,595.28,841.89)});
+    pdf.save('كشف المنتجات '+(r.title.replace(/[\\/:*?"<>|]/g,''))+'.pdf');
+    msg('✓ انحفظ كشف المنتجات PDF');
+  }catch(err){console.error(err);msg('صار خطأ في حفظ PDF، عاود')}
   host.remove();btn.disabled=false;btn.textContent=old;
 }
 window.NHA_RET={load,parseManifest};
