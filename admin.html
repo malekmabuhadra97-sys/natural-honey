@@ -183,6 +183,8 @@ table.rep tr.y td:nth-child(4){color:var(--ok)}table.rep tr.n td:nth-child(4){co
 .mbig button{min-height:56px;border:0;border-radius:12px;color:#fff;font:800 16px/1.2 inherit;font-family:inherit;cursor:pointer;padding:6px}
 .mb1{background:var(--navy)}.mb2{background:var(--ok)}.mbig button:disabled{opacity:.65;cursor:wait}
 .msm{display:flex;justify-content:space-between;gap:6px}.msm .dchip{font-size:14px;padding:0 10px;white-space:nowrap}.msm .del{min-height:44px;white-space:nowrap}
+.mpill{display:inline-block;border-radius:999px;padding:4px 12px;font-weight:800;font-size:14px;white-space:nowrap}
+.msub{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:-4px}.mwhy{font-weight:700;font-size:13px;color:#b42318}
 .mcard.shut{background:light-dark(#f6f7f9,#0f1626)}.mlock{font-size:13px;font-weight:800;color:var(--mut);white-space:nowrap}
 .mlate{background:light-dark(#e3f3fa,#0d2a38);color:light-dark(#0b6e99,#8fd3f2);border-radius:10px;padding:6px 10px;font-weight:800;font-size:14px}
 .mlb{display:inline-block;background:light-dark(#e3f3fa,#0d2a38);color:light-dark(#0b6e99,#8fd3f2);border-radius:8px;padding:1px 8px;font-weight:800;font-size:13px}
@@ -634,7 +636,8 @@ function renderMan(){
   if(!ms.length){$('rMan').innerHTML=`<p class="t">${M.length?'ما فيش كشوف رواجع انرفعت يوم '+esc(rd())+'. اختار يوم ثاني أو اضغط «كل الأيام».':'ما فيش كشوف رواجع مرفوعة لسه. ارفع أول كشف من فوق.'}</p>`;return}
   const st=(v,t,c)=>`<span class="mst"><b style="color:${c}">${v}</b>${t}</span>`;
   $('rMan').innerHTML=`<div class="mlist">${ms.slice().reverse().map(m=>{const r=report(m.id);const k={all:r.list.length,ok:r.ok.length,broke:r.broke.length,miss:r.miss.length,diff:r.diff.length,left:r.left.length};return `<div class="mcard${sel===m.id?' on':''}${m.closed?' shut':''}">
-    <div class="mhd"><b>المهمة ${esc(m.task||'—')}${m.closed?' <span class="mlock">🔒 مقفولة '+esc(m.closed.slice(0,10))+'</span>':''}</b><span class="t">${esc(m.day)} · ${esc(m.time)}</span></div>
+    <div class="mhd"><b>المهمة ${esc(m.task||'—')}</b>${pill(mState(r,m))}</div>
+    <div class="msub"><span class="t">رُفع ${esc(m.day)} · ${esc(m.time)}${m.closed?' · انقفل '+esc(m.closed.slice(0,10)):''}</span>${mState(r,m).k==='issue'?`<span class="mwhy">${esc(mState(r,m).why)}</span>`:''}</div>
     ${r.late.length?`<div class="mlate">⏰ وصل بعد القفل: ${r.late.length} طرد (يطلع في كشف يوم وصوله)</div>`:''}
     <div class="mstats">${st(k.all,'طرد','inherit')}${st(k.ok,'سليم','var(--ok)')}${st(k.broke,'كسر','var(--red)')}${st(k.miss,'نقص','var(--warn)')}${st(k.diff,'مختلف','#6b3fa0')}${st(k.left,m.closed?'نواقص مُرحّلة':'لم يصل','var(--mut)')}</div>
     <div class="mbig"><button class="mb1 rPdfRow" data-id="${esc(m.id)}">⬇ كشف المطابقة PDF</button><button class="mb2 rProdRow" data-id="${esc(m.id)}">📦 كشف المنتجات PDF</button></div>
@@ -652,6 +655,14 @@ function report(id){
   return {isDay,cut,has,list,late,ok:ins.filter(p=>stat(R[p.code])==='ok'),broke:ins.filter(p=>stat(R[p.code])==='broke'),diff:ins.filter(p=>stat(R[p.code])==='diff'),miss:ins.filter(p=>stat(R[p.code])==='miss'),left:list.filter(p=>!R[p.code]),extra:isDay?extras().filter(c=>R[c].day===id.slice(4)):extras(),
     title:id==='all'?'كل كشوف الرواجع':isDay?'استلام يوم '+id.slice(4):'المهمة '+((man||{}).task||'—')};
 }
+// حالة المهمة: قيد الانتظار (مفتوحة) / مكتملة (مقفولة وسليمة كلها) / مقفولة بملاحظات
+function mState(r,m){
+  if(!m||!m.closed)return {k:'wait',t:'⏳ قيد الانتظار',c:'#9a6700',bg:'#fff4d6',why:'الاستلام مازال مفتوح'};
+  const bad=[];if(r.broke.length)bad.push('كسر '+r.broke.length);if(r.miss.length)bad.push('نقص '+r.miss.length);if(r.diff.length)bad.push('مختلف '+r.diff.length);if(r.left.length)bad.push('نواقص '+r.left.length);
+  if(!bad.length)return {k:'done',t:'✅ مكتملة',c:'#1a7f45',bg:'#dcf5e6',why:'وصل كل شي سليم'};
+  return {k:'issue',t:'⚠️ مقفولة بملاحظات',c:'#b42318',bg:'#fde8e7',why:bad.join(' · ')};
+}
+const pill=st=>`<span class="mpill" style="color:${st.c};background:${st.bg}">${st.t}</span>`;
 function photoHtml(ids,big){return ids.map(id=>IMG[id]?`<img src="${IMG[id]}" data-z="${esc(id)}" alt="صورة الكسر"${big?' style="width:150px;height:150px"':''}>`:`<span class="ph0">جاري التحميل…</span>`).join('')}
 function renderRep(){
   $('rRepCard').hidden=!sel;
@@ -661,7 +672,7 @@ function renderRep(){
   const sec=(t,c,arr,f)=>`<h3 class="rsec" style="color:${c}">${t} (${arr.length})</h3>`+(arr.length?arr.map(f).join(''):'<p class="t" style="margin:0">لا يوجد</p>');
   const lb=p=>lateOf(p)?`<div><span class="mlb">⏰ متأخر — من المهمة ${esc(taskOf(p))}</span></div>`:'';
   const base=p=>`<div class="c">${esc(p.code)}</div><div class="i">${lb(p)}<div>${esc(p.name)} · ${esc(p.city)} · <span dir="ltr">${esc(p.phone)}</span>${p.type==='مدفوع'?' · <b style="color:var(--warn)">مدفوع</b>':''}</div>`;
-  $('rRep').innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h2 style="margin:0">كشف مطابقة الرواجع · ${esc(r.title)}</h2><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="rProdBtn" style="background:var(--ok);color:#fff">📦 كشف المنتجات PDF</button><button class="btn" id="rPdfBtn" style="background:var(--navy);color:#fff">⬇ حفظ الكشف PDF</button></div></div>
+  $('rRep').innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h2 style="margin:0">كشف مطابقة الرواجع · ${esc(r.title)} ${!r.isDay&&sel!=='all'?pill(mState(r,manOf(sel))):''}</h2><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="rProdBtn" style="background:var(--ok);color:#fff">📦 كشف المنتجات PDF</button><button class="btn" id="rPdfBtn" style="background:var(--navy);color:#fff">⬇ حفظ الكشف PDF</button></div></div>
   <div class="rkp"><div><b>${r.list.length}</b><span>${r.isDay?'استُلم في اليوم':'في الكشف'}</span></div><div><b style="color:var(--ok)">${r.ok.length}</b><span>وصل سليم</span></div><div><b style="color:var(--red)">${r.broke.length}</b><span>وصل وبه كسر</span></div><div><b style="color:var(--warn)">${r.miss.length}</b><span>وصل وبه نقص</span></div><div><b style="color:#6b3fa0">${r.diff.length}</b><span>منتج مختلف</span></div><div><b>${r.left.length}</b><span>لم يصل</span></div></div>
   <p id="rPdfMsg" style="margin:0;font-weight:700"></p>
   ${sec('💥 وصل وبه كسر','var(--red)',r.broke,p=>`<div class="rr">${base(p)}<div>${esc(R[p.code].det).replace(/ \| /g,'<br>')}</div><div class="t">استُلم ${esc(R[p.code].day)} ${esc(R[p.code].time)}</div><div class="rph">${photoHtml(R[p.code].photos)}</div></div>${rec(p)}</div>`)}
@@ -764,7 +775,7 @@ async function savePdf(btn){
   let h=blk(`<div style="background:${C.nav};color:#fff;border-radius:0 0 18px 18px;padding:26px 40px 20px;position:relative">
       <div style="position:absolute;top:0;right:0;left:0;height:6px;background:${C.red}"></div>
       <div style="font-size:26px;font-weight:800">كشف مطابقة الرواجع</div>
-      <div style="opacity:.85;font-size:15px;margin-top:2px">${esc(r.title)} · مطابقة الطرود الراجعة مع كشف شركة التوصيل وفحص كل منتج</div>
+      <div style="opacity:.85;font-size:15px;margin-top:2px">${esc(r.title)} · مطابقة الطرود الراجعة مع كشف شركة التوصيل وفحص كل منتج</div>${!r.isDay&&sel!=='all'?(st=>`<div style="display:inline-block;margin-top:8px;border-radius:999px;padding:4px 14px;font-weight:800;font-size:15px;color:${st.c};background:${st.bg}">الحالة: ${st.t}${st.k==='issue'?' — '+esc(st.why):''}</div>`)(mState(r,manOf(sel))):''}
       <div style="opacity:.7;font-size:12px;margin-top:6px">تاريخ الإصدار: ${esc(stamp)}</div></div>`,'0');
   h+=blk(`<div style="display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin:16px 0 10px">${kp.map(([t,n,c])=>`<div style="border-radius:12px;padding:10px 8px;border:2px solid ${c};text-align:center"><div style="font-size:26px;font-weight:800;color:${c};line-height:1.1">${n}</div><div style="font-size:12px;font-weight:700;color:#333">${t}</div></div>`).join('')}</div>
     <div style="display:flex;height:14px;border-radius:99px;overflow:hidden;background:#eef0f4">${[[r.ok.length,C.grn],[r.broke.length,C.red],[r.miss.length,C.org],[r.diff.length,C.pur],[r.isDay?0:r.left.length,'#98a2b3']].map(([n,c])=>n?`<div style="width:${n/totalP*100}%;background:${c}"></div>`:'').join('')}</div>
@@ -861,7 +872,7 @@ async function productsPdf(btn){
   const blk=(h,pad)=>`<div class="b" style="padding:${pad||'0 40px'}">${h}</div>`;
   let h=blk(`<div style="background:${C.nav};color:#fff;border-radius:0 0 18px 18px;padding:26px 40px 20px;position:relative"><div style="position:absolute;top:0;right:0;left:0;height:6px;background:${C.grn}"></div>
     <div style="font-size:26px;font-weight:800">كشف المنتجات الداخلة للمخزن</div>
-    <div style="opacity:.85;font-size:15px;margin-top:2px">${esc(r.title)} · الكميات الفعلية اللي رجعت للمخزن من الرواجع</div>
+    <div style="opacity:.85;font-size:15px;margin-top:2px">${esc(r.title)} · الكميات الفعلية اللي رجعت للمخزن من الرواجع</div>${!r.isDay&&sel!=='all'?(st=>`<div style="display:inline-block;margin-top:8px;border-radius:999px;padding:4px 14px;font-weight:800;font-size:15px;color:${st.c};background:${st.bg}">الحالة: ${st.t}${st.k==='issue'?' — '+esc(st.why):''}</div>`)(mState(r,manOf(sel))):''}
     <div style="opacity:.7;font-size:12px;margin-top:6px">تاريخ الإصدار: ${esc(stamp)}</div></div>`,'0');
   h+=blk(`<div style="display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:10px;margin:18px 0 6px">
     <div style="border-radius:14px;background:${C.grn};color:#fff;padding:14px 16px"><div style="font-size:14px;font-weight:700;opacity:.9">إجمالي القطع اللي دخلت المخزن (سليمة)</div><div style="font-size:40px;font-weight:800;line-height:1.1">${S0.ok||0}</div><div style="font-size:12px;opacity:.85">من أصل ${S0.exp||0} قطعة في ${r.isDay?'الطرود المستلمة':'الكشف'}</div></div>
