@@ -609,7 +609,7 @@ function counts(list){const ins=list.filter(p=>R[p.code]);return {all:list.lengt
 function renderMan(){
   const ms=scopeM();
   if(!ms.length){$('rMan').innerHTML=`<p class="t">${M.length?'ما فيش كشوف رواجع انرفعت يوم '+esc(rd())+'. اختار يوم ثاني أو اضغط «كل الأيام».':'ما فيش كشوف رواجع مرفوعة لسه. ارفع أول كشف من فوق.'}</p>`;return}
-  $('rMan').innerHTML=`<div class="scroll" style="max-height:340px"><table><thead><tr><th>المهمة</th><th>الملف</th><th>تاريخ الرفع</th><th>الطرود</th><th>سليم</th><th>كسر</th><th>نقص</th><th>مختلف</th><th>لم يصل</th><th></th></tr></thead><tbody>${ms.slice().reverse().map(m=>{const k=counts(parcelsOf(m.id));return `<tr style="${sel===m.id?'background:light-dark(#eef4ff,#14213b)':''}"><td><b>${esc(m.task||'—')}</b></td><td>${esc(m.name)}</td><td>${esc(m.day)} ${esc(m.time)}</td><td>${k.all}</td><td style="color:var(--ok);font-weight:800">${k.ok}</td><td style="color:var(--red);font-weight:800">${k.broke}</td><td style="color:var(--warn);font-weight:800">${k.miss}</td><td style="color:#6b3fa0;font-weight:800">${k.diff}</td><td>${k.left}</td><td style="white-space:nowrap"><button class="dchip rView" data-id="${esc(m.id)}" aria-pressed="${sel===m.id}">عرض</button> <button class="dchip rPdfRow" data-id="${esc(m.id)}">⬇ PDF</button> <button class="dchip rProdRow" data-id="${esc(m.id)}">📦 المنتجات</button> <button class="del rDel" data-id="${esc(m.id)}" data-n="${esc(m.task||m.name)}">حذف</button></td></tr>`}).join('')}</tbody></table></div>
+  $('rMan').innerHTML=`<div class="scroll" style="max-height:340px"><table><thead><tr><th>المهمة</th><th>الملف</th><th>تاريخ الرفع</th><th>الطرود</th><th>سليم</th><th>كسر</th><th>نقص</th><th>مختلف</th><th>لم يصل</th><th></th></tr></thead><tbody>${ms.slice().reverse().map(m=>{const k=counts(parcelsOf(m.id));return `<tr style="${sel===m.id?'background:light-dark(#eef4ff,#14213b)':''}"><td><b>${esc(m.task||'—')}</b></td><td>${esc(m.name)}</td><td>${esc(m.day)} ${esc(m.time)}</td><td>${k.all}</td><td style="color:var(--ok);font-weight:800">${k.ok}</td><td style="color:var(--red);font-weight:800">${k.broke}</td><td style="color:var(--warn);font-weight:800">${k.miss}</td><td style="color:#6b3fa0;font-weight:800">${k.diff}</td><td>${k.left}</td><td style="white-space:nowrap"><button class="dchip rView" data-id="${esc(m.id)}" aria-pressed="${sel===m.id}">عرض</button> <button class="dchip rPdfRow" data-id="${esc(m.id)}">⬇ PDF</button> <button class="dchip rProdRow" data-id="${esc(m.id)}">📦 المنتجات</button> <button class="dchip rBothRow" data-id="${esc(m.id)}">⬇ الملفين</button> <button class="del rDel" data-id="${esc(m.id)}" data-n="${esc(m.task||m.name)}">حذف</button></td></tr>`}).join('')}</tbody></table></div>
   ${ms.length>1?`<button class="dchip rView" data-id="all" aria-pressed="${sel==='all'}" style="margin-top:8px">كل الكشوف مع بعض</button>`:''}`;
 }
 function itemsTxt(p){return p.items.map(i=>i.n+' × '+i.q).join(' + ')}
@@ -626,7 +626,7 @@ function renderRep(){
   const rec=p=>R[p.code]?`<button class="dscan rUndo" data-c="${esc(p.code)}" title="يرجع الطرد «لم يصل» والموظف يعاود يفحصه">إلغاء الاستلام</button>`:'';
   const sec=(t,c,arr,f)=>`<h3 class="rsec" style="color:${c}">${t} (${arr.length})</h3>`+(arr.length?arr.map(f).join(''):'<p class="t" style="margin:0">لا يوجد</p>');
   const base=p=>`<div class="c">${esc(p.code)}</div><div class="i"><div>${esc(p.name)} · ${esc(p.city)} · <span dir="ltr">${esc(p.phone)}</span>${p.type==='مدفوع'?' · <b style="color:var(--warn)">مدفوع</b>':''}</div>`;
-  $('rRep').innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h2 style="margin:0">كشف مطابقة الرواجع · ${esc(r.title)}</h2><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="rProdBtn" style="background:var(--ok);color:#fff">📦 كشف المنتجات PDF</button><button class="btn" id="rPdfBtn" style="background:var(--navy);color:#fff">⬇ حفظ الكشف PDF</button></div></div>
+  $('rRep').innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h2 style="margin:0">كشف مطابقة الرواجع · ${esc(r.title)}</h2><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="rBothBtn" style="background:var(--red);color:#fff">⬇ الملفين PDF</button><button class="btn" id="rProdBtn" style="background:var(--ok);color:#fff">📦 كشف المنتجات PDF</button><button class="btn" id="rPdfBtn" style="background:var(--navy);color:#fff">⬇ حفظ الكشف PDF</button></div></div>
   <div class="rkp"><div><b>${r.list.length}</b><span>${r.isDay?'استُلم في اليوم':'في الكشف'}</span></div><div><b style="color:var(--ok)">${r.ok.length}</b><span>وصل سليم</span></div><div><b style="color:var(--red)">${r.broke.length}</b><span>وصل وبه كسر</span></div><div><b style="color:var(--warn)">${r.miss.length}</b><span>وصل وبه نقص</span></div><div><b style="color:#6b3fa0">${r.diff.length}</b><span>منتج مختلف</span></div><div><b>${r.left.length}</b><span>لم يصل</span></div></div>
   <p id="rPdfMsg" style="margin:0;font-weight:700"></p>
   ${sec('💥 وصل وبه كسر','var(--red)',r.broke,p=>`<div class="rr">${base(p)}<div>${esc(R[p.code].det).replace(/ \| /g,'<br>')}</div><div class="t">استُلم ${esc(R[p.code].day)} ${esc(R[p.code].time)}</div><div class="rph">${photoHtml(R[p.code].photos)}</div></div>${rec(p)}</div>`)}
@@ -648,6 +648,7 @@ function renderRepPhotos(){document.querySelectorAll('#rRep .rph').forEach(()=>{
 
 $('rMan').addEventListener('click',e=>{
   const v=e.target.closest('.rView');if(v){sel=v.dataset.id;renderMan();renderRep();$('rRepCard').scrollIntoView({behavior:'smooth',block:'start'});return}
+  const pb=e.target.closest('.rBothRow');if(pb){sel=pb.dataset.id;renderMan();renderRep();bothPdf();return}
   const pp=e.target.closest('.rProdRow');if(pp){sel=pp.dataset.id;renderMan();renderRep();const b=$('rProdBtn');if(b)productsPdf(b);return}
   const pr=e.target.closest('.rPdfRow');if(pr){sel=pr.dataset.id;renderMan();renderRep();const b=$('rPdfBtn');if(b)savePdf(b);return}
   const d=e.target.closest('.rDel');if(d)ask('تحذف كشف الرواجع «'+d.dataset.n+'»؟ الطرود اللي فيه تنشال من صفحة الموظف، والفحص اللي تم يبقى محفوظ.',async()=>{
@@ -657,6 +658,7 @@ $('rRep').addEventListener('click',e=>{
   const z=e.target.closest('img[data-z]');if(z){$('rZoom').querySelector('img').src=z.src;$('rZoom').hidden=false;return}
   if(e.target.closest('#rPdfBtn')){savePdf(e.target.closest('#rPdfBtn'));return}
   if(e.target.closest('#rProdBtn')){productsPdf(e.target.closest('#rProdBtn'));return}
+  if(e.target.closest('#rBothBtn')){bothPdf();return}
   const u=e.target.closest('.rUndo');if(u)ask('تلغي استلام الطرد '+u.dataset.c+'؟ يرجع «لم يصل» والموظف يعاود يفحصه.',async()=>{
     try{const r=await post({action:'retDelete',code:u.dataset.c});if(!r.ok)throw 0;load()}catch(err){$('rMsg').textContent='ما تمش، تأكد من النت'}});
 });
@@ -859,6 +861,14 @@ async function productsPdf(btn){
     msg('✓ انحفظ كشف المنتجات PDF');
   }catch(err){console.error(err);msg('صار خطأ في حفظ PDF، عاود')}
   host.remove();btn.disabled=false;btn.textContent=old;
+}
+// الملفين مع بعض: كشف المطابقة ثم كشف المنتجات
+async function bothPdf(){
+  const b0=$('rBothBtn'),b1=$('rPdfBtn'),b2=$('rProdBtn');if(!b1||!b2)return;
+  if(b0){b0.disabled=true;b0.textContent='جاري تجهيز الملفين…'}
+  try{await savePdf(b1);await new Promise(r=>setTimeout(r,700));await productsPdf(b2);
+    ($('rPdfMsg')||$('rArchMsg')).textContent='✓ انحفظ الملفين: كشف المطابقة + كشف المنتجات. لو المتصفح سألك «السماح بتنزيل ملفات متعددة» اضغط سماح.'}
+  finally{const b=$('rBothBtn');if(b){b.disabled=false;b.textContent='⬇ الملفين PDF'}}
 }
 window.NHA_RET={load,parseManifest};
 renderAll();
