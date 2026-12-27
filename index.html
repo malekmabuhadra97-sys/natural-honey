@@ -512,9 +512,11 @@ async function load(){
   }catch(e){if(!loaded)$('rList').innerHTML='<p class="t">ما قدرناش نجيب كشف الرواجع، تأكد من النت.</p>'}
 }
 function chipOf(r){const s=stat(r);return s==='broke'?'<span class="rchip" style="background:var(--red)">يوجد كسر</span>':s==='diff'?'<span class="rchip" style="background:#6b3fa0">منتج مختلف</span>':s==='miss'?'<span class="rchip" style="background:var(--warn)">ناقص</span>':'<span class="rchip" style="background:var(--ok)">سليم ✓</span>'}
-function row(p,chip,note){return `<div class="rrow"${got[p.code]?` data-open="${esc(p.code)}" style="cursor:pointer" title="اضغط لتعديل الفحص"`:''}><div class="i"><div class="c">${esc(p.code)}</div><div>${esc(p.name)} · ${esc(p.city)} · <span dir="ltr">…${esc(String(p.phone).slice(-4))}</span></div><div class="ritems">${note||esc(itemsTxt(p))}</div></div>${chip}</div>`}
+function row(p,chip,note){return `<div class="rrow"${got[p.code]?` data-open="${esc(p.code)}" style="cursor:pointer" title="اضغط لتعديل الفحص"`:''}><div class="i"><div class="c">${esc(p.code)}</div>${p.x?'':`<div>${esc(p.name)} · ${esc(p.city)} · <span dir="ltr">…${esc(String(p.phone).slice(-4))}</span></div>`}<div class="ritems">${note||(p.x?esc(got[p.code]&&got[p.code].det||'محتوى الطرد'):esc(itemsTxt(p)))}</div></div>${chip}</div>`}
+const xp=c=>({mid:'',code:c,type:'',name:'',city:'',phone:'',items:[{n:'محتوى الطرد',q:1}],x:1});
 function render(){
-  const ins=P.filter(p=>got[p.code]);const broke=ins.filter(p=>stat(got[p.code])==='broke');
+  const XS=Object.keys(got).filter(c=>!find(c)&&stat(got[c])!=='extra').map(xp);
+  const ins=P.filter(p=>got[p.code]);const insAll=ins.concat(XS);const broke=ins.filter(p=>stat(got[p.code])==='broke');
   $('rAll').textContent=P.length;$('rIn').textContent=ins.length;$('rBroke').textContent=broke.length;$('rLeft').textContent=P.length-ins.length;
   $('rTitle').textContent=M.length?(M.length===1?'كشف المهمة '+(M[0].task||'—'):M.length+' كشوف رواجع'):'كشف الرواجع';
   $('rSub').textContent=M.length?(M.length===1?'رُفع '+M[0].day:'المهام: '+M.map(m=>m.task||'—').join('، ')):'';
@@ -522,8 +524,8 @@ function render(){
   document.querySelectorAll('#rLt button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===view));
   let L=[];
   if(view==='left')L=P.filter(p=>!got[p.code]).map(p=>row(p,'<span class="rchip" style="background:var(--warn)">لم يصل</span>'));
-  if(view==='in')L=ins.slice().sort((a,b)=>(got[b.code].day+got[b.code].time).localeCompare(got[a.code].day+got[a.code].time)).map(p=>row(p,chipOf(got[p.code])));
-  if(view==='broke')L=broke.map(p=>row(p,chipOf(got[p.code]),esc(got[p.code].det||'').replace(/ \| /g,'<br>')));
+  if(view==='in')L=insAll.slice().sort((a,b)=>(got[b.code].day+got[b.code].time).localeCompare(got[a.code].day+got[a.code].time)).map(p=>row(p,chipOf(got[p.code])));
+  if(view==='broke')L=broke.concat(XS.filter(p=>stat(got[p.code])==='broke')).map(p=>row(p,chipOf(got[p.code]),esc(got[p.code].det||'').replace(/ \| /g,'<br>')));
   if((view==='in'||view==='broke')&&L.length)L.unshift('<p class="t" style="margin:0 0 4px">اضغط على أي طرد لتعديل فحصه.</p>');
   if(view==='flag'){
     L=P.filter(p=>p.type==='مدفوع').map(p=>row(p,'<span class="rchip" style="background:var(--warn)">مدفوع</span>','مسجّل في الكشف «مدفوع»، والطرد المدفوع لا يُفترض أن يرجع. يُرجى إبلاغ المشرف.'));
@@ -541,16 +543,8 @@ function onCode(c){
   c=String(c).trim();if(!c)return;
   const p=find(c);
   if(p){check(p);return}
-  if(got[c]&&stat(got[c])==='extra'){flash('الطرد '+c+' مسجّل من قبل «غير مسجّل في الكشف»','var(--warn)');return}
-  open(`<h2>⚠️ الطرد غير موجود في الكشف</h2><p style="margin-top:0">الطرد <b dir="ltr">${esc(c)}</b> غير موجود في كشف الرواجع المرفوع.</p>
-    <div class="rtip">تأكد أنه طرد راجع فعلًا. إذا تأكدت، سجّله «غير مسجّل» باش يظهر للمشرف في كشف المطابقة.</div>
-    <button class="btn rbig" id="xSave" style="background:var(--warn)">تسجيل «غير مسجّل في الكشف»</button>
-    <button class="btn ralt" id="xPhone">🔎 ابحث برقم الهاتف بدلًا من ذلك</button>
-    <button class="btn ralt" id="xCancel">إلغاء</button>`);
-  $('xCancel').onclick=close;$('xPhone').onclick=phone;
-  $('xSave').onclick=async()=>{const b=$('xSave');b.disabled=true;b.textContent='جاري الحفظ…';
-    const r=await send({code:c,mid:'',res:'غير مسجل',det:'وصل وغير موجود في كشف الرواجع',data:''},b);
-    if(r){got[c]={mid:'',res:'غير مسجل',det:'وصل وغير موجود في كشف الرواجع',photos:[],day:r.day,time:r.time};close();view='flag';render();flash('سُجّل الطرد '+c+' في التنبيهات','var(--warn)')}else{b.disabled=false;b.textContent='تسجيل «غير مسجّل في الكشف»'}};
+  // كود مش في الكشف: الموظف يفحصه عادي، والتصنيف «زايد» يطلع للأدمن بس
+  check({mid:'',code:c,type:'',name:'',city:'',phone:'',items:[{n:'محتوى الطرد',q:1}],x:1});
 }
 $('rScan').onclick=()=>NH.openRetCam();
 
@@ -598,7 +592,7 @@ function check(p0){
   const splitTxt=(q,s)=>{if(s.sel==='diff'){if(!s.n)return '<span style="color:var(--red)">اكتب العدد</span>';if(s.n>q)return '<span style="color:var(--red)">العدد أكبر من الموجود في الطرد ('+q+')</span>';return `<bdi style="color:var(--ok)">✓ ${q-s.n} صحيحة</bdi><bdi style="color:#6b3fa0">⇄ ${s.n} وصل بدالها منتج مختلف</bdi>`}return split(q,s.n,s.sel)};
   const draw=()=>{
     open(`<h2 dir="ltr" style="text-align:right">${esc(p.code)}</h2>
-    <p style="margin:0">${esc(p.name)} · ${esc(p.city)} · <span dir="ltr">${esc(p.phone)}</span></p>
+    ${p.x?'':`<p style="margin:0">${esc(p.name)} · ${esc(p.city)} · <span dir="ltr">${esc(p.phone)}</span></p>`}
     ${p.type==='مدفوع'?'<div class="rwarn" style="background:light-dark(#fff1db,#3a2a10);color:light-dark(#7a4700,#ffd28a)">⚠️ هذا الطرد مسجّل «مدفوع» في الكشف، والطرد المدفوع لا يُفترض أن يرجع. افحصه كالمعتاد وبلّغ المشرف.</div>':''}
     ${prev?'<div class="rwarn" style="background:light-dark(#e7f0ff,#14213b);color:light-dark(#13254a,#cfe0ff)">تم فحص هذا الطرد من قبل ('+esc(prev.day)+'). يمكنك تعديل الفحص ثم الحفظ.</div>':''}
     <div class="rtip">افتح الطرد وتأكد من كل منتج قبل الحفظ.</div>
@@ -651,7 +645,7 @@ function check(p0){
 }
 
 $('rLt').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;view=b.dataset.v;render()});
-$('rList').addEventListener('click',e=>{const r=e.target.closest('[data-open]');if(r){const p=find(r.dataset.open);if(p)check(p)}});
+$('rList').addEventListener('click',e=>{const r=e.target.closest('[data-open]');if(r){const p=find(r.dataset.open)||xp(r.dataset.open);check(p)}});
 let cur='new';
 const tab=t=>{cur=t;$('tNew').setAttribute('aria-selected',t==='new');$('tRet').setAttribute('aria-selected',t==='ret');$('pNew').hidden=t!=='new';$('pRet').hidden=t!=='ret';try{localStorage.setItem('nh-tab',t)}catch(e){};if(t==='ret')load()};
 $('tNew').onclick=()=>tab('new');$('tRet').onclick=()=>tab('ret');
