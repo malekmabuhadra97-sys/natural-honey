@@ -77,6 +77,11 @@ header p{margin:0;font-size:13px;opacity:.8}
 .flog{list-style:none;margin:8px 0 0;padding:0}
 .flog li{border-inline-start:3px solid var(--red);padding:4px 10px;margin-bottom:6px}
 .flog .t{color:var(--mut);font-size:13px}
+.fret{margin-top:12px;border:2px solid var(--line);border-inline-start-width:8px;border-radius:12px;padding:10px 12px;background:var(--bg)}
+.fret.no{border-color:var(--line)}.fret.no b{display:block}
+.fr1{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:16px}
+.fr2{font-size:20px;font-weight:900;margin:6px 0 2px}
+.fr3{font-weight:800;color:var(--warn)}
 .fhist{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
 .fhist button{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:4px 12px;cursor:pointer;font-weight:700}
 </style>
@@ -846,17 +851,47 @@ async function find(){
   try{
     const r=await post({action:'nwFind',code:q,print:true});
     if(!r.ok){fSay(r.error==='pin'?'الرمز انتهى، ادخل من جديد':'ما قدرناش نبحث توا، حاول مرة ثانية',1);return}
-    if(!r.found){fSay('الكود '+q+' مش موجود في حسابك في النورس',1);return}
+    if(!r.found){fSay('الكود '+q+' مش موجود في حسابك في النورس',1);try{await needRet();const x=ourRet({},q);if(x)$('fRes').innerHTML='<div class="card">'+retHtml(x)+'</div>'}catch(e){};return}
+    try{await needRet()}catch(e){}
+    r.ours=ourRet(r.order,q);
     FC=r;pushHist(String(r.order.code||q));fSay('');show(r);
   }catch(e){fSay('في مشكلة في الاتصال، حاول مرة ثانية',1)}
   finally{$('fGo').disabled=false}
 }
+// هل الطرد ضمن رواجعنا؟ ونتيجة الفحص عندنا (الكود قد يجي بحرف قبله عندنا مثل N4988159)
+const dig=v=>String(v||'').toUpperCase().replace(/^[A-Z]+/,'');
+function ourRet(o,q){
+  const keys=new Set([o.code,o.bar_code,q].filter(Boolean).map(dig));
+  const hit=c=>keys.has(dig(c));
+  const p=P.find(x=>hit(x.code));
+  const rc=p&&R[p.code]?p.code:Object.keys(R).find(hit);
+  if(!p&&!rc)return null;
+  const m=p?manOf(p.mid):null, rr=rc?R[rc]:null;
+  let st,col,why='';
+  if(rr){const k=rr.res==='غير مسجل'?'none':stat(rr);st=XL[k][0];col=XL[k][2];
+    why='استلمناه '+rr.day+' '+rr.time+(rr.det&&rr.res!=='سليم'&&rr.res!=='غير مسجل'?' · '+rr.det:'')+((rr.photos||[]).length?' · 📷 '+rr.photos.length+' صورة':'');}
+  else{st=m&&m.closed?'لم يصل — نواقص مُرحّلة':'لم يصل بعد';col=m&&m.closed?'#b42318':'#9a6700'}
+  const tag=!p?'🟠 زايد — مش من ضمن الكشف':(p&&rr&&lateOf(p))?'⏰ وصل بعد قفل المهمة':'';
+  return {code:(p||{}).code||rc,task:m?(m.task||'—'):'',mopen:m?!m.closed:false,mstate:m?mState(report(m.id),m):null,st,col,why,tag,type:p&&p.type};
+}
+let RETOK=false;
+async function needRet(){if(!RETOK||!M.length){await load();RETOK=true}}
+function retHtml(x){
+  if(!x)return `<div class="fret no"><b>↩ مش من ضمن رواجعنا</b><span class="t">الكود هذا ما جاش في حتى كشف رواجع ولا انستلم عندنا.</span></div>`;
+  return `<div class="fret" style="border-color:${x.col}">
+    <div class="fr1"><b>${x.task?'↩ من ضمن رواجعنا':'↩ وصل عندنا في الرواجع'}</b>${x.task?`<span>المهمة <b>${esc(x.task)}</b></span>`:''}${x.mstate?pill(x.mstate):''}</div>
+    <div class="fr2" style="color:${x.col}">حالته عندنا: ${esc(x.st)}</div>
+    ${x.tag?`<div class="fr3">${esc(x.tag)}</div>`:''}
+    ${x.why?`<div class="t">${esc(x.why)}</div>`:''}
+    ${x.type?`<div class="t">النوع في الكشف: ${esc(x.type)} · الكود عندنا: ${esc(x.code)}</div>`:''}
+  </div>`;
+}
 function show(r){
   const o=r.order,c=String(o.code||'');
-  const mine=(typeof R!=='undefined'&&R[c])?R[c]:null;
   $('fRes').innerHTML=`<div class="card">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-      <h2 style="margin:0">📦 ${esc(c)}</h2><span class="fst">${esc(o.status||'')}</span></div>
+      <h2 style="margin:0">📦 ${esc(c)}</h2><span class="fst">النورس: ${esc(o.status||'')}</span></div>
+    ${retHtml(r.ours)}
     <div class="fgrid">
       <div><b>المتجر</b>${val(o.second_client)}</div>
       <div><b>هاتف الزبون</b>${tel(o.phone1)}${o.phone2?' · '+tel(o.phone2):''}</div>
@@ -868,7 +903,6 @@ function show(r){
       ${o.delay_reason?`<div><b>سبب التأجيل</b>${esc(o.delay_reason)}</div>`:''}
       ${o.captain_notes?`<div><b>ملاحظة المندوب</b>${esc(o.captain_notes)}</div>`:''}
       ${o.invoice_number?`<div><b>رقم الفاتورة</b>${esc(o.invoice_number)}</div>`:''}
-      ${mine?`<div><b>عندنا في الرواجع</b>${esc(mine.res)} · ${esc(mine.day)}</div>`:''}
     </div>
     ${(r.logs||[]).length?`<details style="margin-top:12px"><summary style="cursor:pointer;font-weight:800">🕘 سجل الطرد (${r.logs.length})</summary><ul class="flog">${r.logs.map(l=>`<li>${esc(l.message)}<div class="t">${esc(l.created_at)} · ${esc(l.created_by)}</div></li>`).join('')}</ul></details>`:''}
   </div>
