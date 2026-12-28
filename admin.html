@@ -45,16 +45,53 @@ header p{margin:0;font-size:13px;opacity:.8}
 
 <div id="app" hidden>
 <style>
-.aseg{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:5px;margin-bottom:14px}
+.aseg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:5px;margin-bottom:14px}
 .aseg button{min-height:52px;border:0;border-radius:10px;background:transparent;color:var(--mut);font:800 17px Tajawal,system-ui,sans-serif;cursor:pointer}
 .aseg button[aria-selected=true]{background:var(--red);color:#fff}
-@media(max-width:600px){.aseg button{font-size:15px;min-height:50px;padding:0 4px;line-height:1.2}}
+@media(max-width:600px){.aseg{grid-template-columns:1fr 1fr}.aseg button{font-size:15px;min-height:50px;padding:0 4px;line-height:1.2}}
 .aseg button:focus-visible{outline:3px solid var(--navy);outline-offset:2px}
 </style>
 <div class="aseg" role="tablist" aria-label="أقسام الأدمن">
   <button role="tab" id="aTSt" aria-selected="false" aria-controls="aSt">🖨 إنشاء طلبيات</button>
   <button role="tab" id="aTNew" aria-selected="true" aria-controls="aNew">📦 تجهيز الطلبيات</button>
   <button role="tab" id="aTRet" aria-selected="false" aria-controls="aRet">↩ الرواجع</button>
+  <button role="tab" id="aTFind" aria-selected="false" aria-controls="aFind">🔎 بحث بوليصة</button>
+</div>
+<div id="aFind" role="tabpanel" hidden>
+<style>
+#fBar{display:flex;gap:8px;flex-wrap:wrap}
+#fIn{flex:1 1 220px;min-height:52px;border:2px solid var(--line);border-radius:12px;padding:0 14px;font-size:20px;font-weight:800;background:var(--bg);color:var(--ink);letter-spacing:1px}
+#fIn:focus{outline:none;border-color:var(--red)}
+.fbtn{min-height:52px;border:0;border-radius:12px;padding:0 18px;font-weight:800;font-size:16px;cursor:pointer;background:var(--navy);color:#fff}
+.fbtn.red{background:var(--red)}.fbtn.ok{background:var(--ok)}.fbtn.gh{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.fbtn:disabled{opacity:.55;cursor:wait}
+#fMsg{margin:10px 0 0;font-weight:700}
+#fMsg.bad{color:var(--red)}
+.fst{display:inline-block;padding:4px 12px;border-radius:999px;font-weight:800;background:var(--navy);color:#fff}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:12px}
+.fgrid div{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.fgrid b{display:block;font-size:13px;color:var(--mut);font-weight:700}
+.fgrid a{color:inherit}
+.fact{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+#fWb{width:100%;max-width:520px;height:760px;border:1px solid var(--line);border-radius:10px;background:#fff;display:block;margin:0 auto}
+.flog{list-style:none;margin:8px 0 0;padding:0}
+.flog li{border-inline-start:3px solid var(--red);padding:4px 10px;margin-bottom:6px}
+.flog .t{color:var(--mut);font-size:13px}
+.fhist{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.fhist button{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:4px 12px;cursor:pointer;font-weight:700}
+</style>
+<div class="card">
+  <h2 style="margin:0 0 4px">🔎 بحث بوليصة في النورس</h2>
+  <p class="t" style="margin:0 0 10px">اكتب كود الطلب أو الباركود، أو صوّر البوليصة. تطلعلك حالتها والبوليصة جاهزة للإرسال.</p>
+  <div id="fBar">
+    <input id="fIn" inputmode="text" autocomplete="off" placeholder="مثال: 5171045" aria-label="كود الطلب">
+    <button class="fbtn red" id="fGo">بحث</button>
+    <label class="fbtn" style="display:inline-flex;align-items:center">📷 صوّر<input type="file" accept="image/*" capture="environment" id="fCam" hidden></label>
+  </div>
+  <p id="fMsg" class="t" role="status"></p>
+  <div class="fhist" id="fHist"></div>
+</div>
+<div id="fRes"></div>
 </div>
 <div id="aSt" role="tabpanel" hidden>
 <style>
@@ -788,9 +825,117 @@ $('rDay').addEventListener('change',()=>{RALL=false;renderAll()});
 $('rPrevD').onclick=()=>rShift(-1);$('rNextD').onclick=()=>rShift(1);$('rToday').onclick=()=>rSet(today());
 $('rAllD').onclick=()=>{RALL=!RALL;renderAll()};
 $('rDayRep').onclick=()=>{sel='day:'+rd();renderMan();renderRep();$('rRepCard').scrollIntoView({behavior:'smooth',block:'start'})};
-const aTab=t=>{$('aTSt').setAttribute('aria-selected',t==='st');$('aTNew').setAttribute('aria-selected',t==='new');$('aTRet').setAttribute('aria-selected',t==='ret');$('aSt').hidden=t!=='st';$('aNew').hidden=t!=='new';$('aRet').hidden=t!=='ret';try{localStorage.setItem('nh-admin-tab',t)}catch(e){};if(t==='ret')load();if(t==='st'&&!$('stFrame').src)$('stFrame').src='station.html'};
-$('aTSt').onclick=()=>aTab('st');$('aTNew').onclick=()=>aTab('new');$('aTRet').onclick=()=>aTab('ret');
-try{const t=localStorage.getItem('nh-admin-tab');if(t==='ret'||t==='st')aTab(t)}catch(e){}
+const aTab=t=>{$('aTSt').setAttribute('aria-selected',t==='st');$('aTNew').setAttribute('aria-selected',t==='new');$('aTRet').setAttribute('aria-selected',t==='ret');$('aTFind').setAttribute('aria-selected',t==='find');$('aSt').hidden=t!=='st';$('aNew').hidden=t!=='new';$('aRet').hidden=t!=='ret';$('aFind').hidden=t!=='find';if(t==='find')setTimeout(()=>$('fIn').focus(),50);try{localStorage.setItem('nh-admin-tab',t)}catch(e){};if(t==='ret')load();if(t==='st'&&!$('stFrame').src)$('stFrame').src='station.html'};
+$('aTSt').onclick=()=>aTab('st');$('aTNew').onclick=()=>aTab('new');$('aTRet').onclick=()=>aTab('ret');$('aTFind').onclick=()=>aTab('find');
+try{const t=localStorage.getItem('nh-admin-tab');if(t==='ret'||t==='st'||t==='find')aTab(t)}catch(e){}
+
+/* ===== بحث بوليصة في النورس (قراءة فقط — المفتاح في الخادم) ===== */
+{
+let FC=null; // آخر نتيجة
+const fSay=(t,bad)=>{$('fMsg').textContent=t;$('fMsg').className=bad?'bad':'t'};
+const hist=()=>{try{return JSON.parse(localStorage.getItem('nh-find-h')||'[]')}catch(e){return []}};
+const drawHist=()=>{const h=hist();$('fHist').innerHTML=h.length?'<span class="t">آخر بحث:</span>'+h.map(c=>`<button data-c="${esc(c)}">${esc(c)}</button>`).join(''):''};
+const pushHist=c=>{try{const h=[c].concat(hist().filter(x=>x!==c)).slice(0,8);localStorage.setItem('nh-find-h',JSON.stringify(h))}catch(e){};drawHist()};
+$('fHist').onclick=e=>{const b=e.target.closest('button[data-c]');if(b){$('fIn').value=b.dataset.c;find()}};
+const tel=v=>v&&v!=='لا يوجد'?`<a href="tel:${esc(v)}">${esc(v)}</a>`:'—';
+const val=v=>v==null||v===''||v==='لا يوجد'?'—':esc(v);
+async function find(){
+  const q=$('fIn').value.trim().replace(/\s+/g,'');
+  if(!q){fSay('اكتب الكود أولاً',1);$('fIn').focus();return}
+  $('fGo').disabled=true;fSay('جاري البحث في النورس…');$('fRes').innerHTML='';FC=null;
+  try{
+    const r=await post({action:'nwFind',code:q,print:true});
+    if(!r.ok){fSay(r.error==='pin'?'الرمز انتهى، ادخل من جديد':'ما قدرناش نبحث توا، حاول مرة ثانية',1);return}
+    if(!r.found){fSay('الكود '+q+' مش موجود في حسابك في النورس',1);return}
+    FC=r;pushHist(String(r.order.code||q));fSay('');show(r);
+  }catch(e){fSay('في مشكلة في الاتصال، حاول مرة ثانية',1)}
+  finally{$('fGo').disabled=false}
+}
+function show(r){
+  const o=r.order,c=String(o.code||'');
+  const mine=(typeof R!=='undefined'&&R[c])?R[c]:null;
+  $('fRes').innerHTML=`<div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+      <h2 style="margin:0">📦 ${esc(c)}</h2><span class="fst">${esc(o.status||'')}</span></div>
+    <div class="fgrid">
+      <div><b>المتجر</b>${val(o.second_client)}</div>
+      <div><b>هاتف الزبون</b>${tel(o.phone1)}${o.phone2?' · '+tel(o.phone2):''}</div>
+      <div><b>القيمة</b>${val(o.order_price)} د.ل</div>
+      <div><b>المحصّل</b>${val(o.received_amount)} د.ل</div>
+      <div><b>المندوب</b>${val(o.captain)} ${o.captain_number1&&o.captain_number1!=='لا يوجد'?'· '+tel(o.captain_number1):''}</div>
+      <div><b>الفرع</b>${val(o.branch)} ${o.branch_number1&&o.branch_number1!=='لا يوجد'?'· '+tel(o.branch_number1):''}</div>
+      ${o.return_reason?`<div><b>سبب الإرجاع</b>${esc(o.return_reason)}</div>`:''}
+      ${o.delay_reason?`<div><b>سبب التأجيل</b>${esc(o.delay_reason)}</div>`:''}
+      ${o.captain_notes?`<div><b>ملاحظة المندوب</b>${esc(o.captain_notes)}</div>`:''}
+      ${o.invoice_number?`<div><b>رقم الفاتورة</b>${esc(o.invoice_number)}</div>`:''}
+      ${mine?`<div><b>عندنا في الرواجع</b>${esc(mine.res)} · ${esc(mine.day)}</div>`:''}
+    </div>
+    ${(r.logs||[]).length?`<details style="margin-top:12px"><summary style="cursor:pointer;font-weight:800">🕘 سجل الطرد (${r.logs.length})</summary><ul class="flog">${r.logs.map(l=>`<li>${esc(l.message)}<div class="t">${esc(l.created_at)} · ${esc(l.created_by)}</div></li>`).join('')}</ul></details>`:''}
+  </div>
+  <div class="card">
+    <h2 style="margin:0 0 4px">🧾 البوليصة</h2>
+    <p class="t" style="margin:0">${r.pdf?'هذي صفحة البوليصة الأصلية المحفوظة عندنا من ملف النورس.':'هذي البوليصة من منظومة النورس مباشرة.'}</p>
+    <div class="fact">
+      <button class="fbtn ok" id="fShare">📤 إرسال البوليصة</button>
+      <button class="fbtn" id="fDl">⬇ تحميل PDF</button>
+      <button class="fbtn gh" id="fPrint">🖨 طباعة</button>
+    </div>
+    ${r.pdf?'<iframe id="fWb" title="البوليصة"></iframe>':r.html?'<iframe id="fWb" title="البوليصة" sandbox="allow-same-origin allow-modals"></iframe>':'<p class="bad">البوليصة ما وصلتش من النورس.</p>'}
+  </div>`;
+  const fr=$('fWb');
+  if(fr){ if(r.pdf){fr.src=URL.createObjectURL(new Blob([b64u(r.pdf)],{type:'application/pdf'}))} else fr.srcdoc=r.html; }
+  $('fShare').onclick=()=>out('share');$('fDl').onclick=()=>out('dl');$('fPrint').onclick=()=>{try{fr.contentWindow.focus();fr.contentWindow.print()}catch(e){fSay('الطباعة ما اشتغلتش هنا، استعمل «تحميل PDF»',1)}};
+}
+const b64u=b=>{const s=atob(b),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u};
+// PDF: الصفحة المحفوظة كما هي، وإلا نحوّل بوليصة النورس لصفحة 10×15
+async function pdfBlob(){
+  if(FC.pdf)return new Blob([b64u(FC.pdf)],{type:'application/pdf'});
+  if(!window.html2canvas||!window.jspdf)throw new Error('lib');
+  const box=document.createElement('iframe');box.setAttribute('sandbox','allow-same-origin');box.style.cssText='position:fixed;left:-9999px;top:0;width:560px;height:900px;border:0;background:#fff';
+  document.body.appendChild(box);
+  try{
+    box.srcdoc=FC.html;await new Promise(res=>{box.onload=res;setTimeout(res,6000)});
+    const d=box.contentDocument;try{await d.fonts.ready}catch(e){}
+    const el=d.querySelector('.invoice-preview-card')||d.body;
+    let cv;
+    try{cv=await html2canvas(el,{scale:3,useCORS:true,backgroundColor:'#fff',logging:false});cv.toDataURL()}
+    catch(e){d.querySelectorAll('img').forEach(i=>{if(!/^data:/.test(i.src))i.remove()});cv=await html2canvas(el,{scale:3,backgroundColor:'#fff',logging:false})}
+    const W=100,H=150,{jsPDF}=window.jspdf,doc=new jsPDF({unit:'mm',format:[W,H]});
+    const m=3,iw=W-2*m,ih=cv.height*iw/cv.width,fit=Math.min(1,(H-2*m)/ih);
+    doc.addImage(cv.toDataURL('image/jpeg',.95),'JPEG',m+(iw-iw*fit)/2,m,iw*fit,ih*fit);
+    return doc.output('blob');
+  }finally{box.remove()}
+}
+async function out(how){
+  const btn=$(how==='share'?'fShare':'fDl'),old=btn.textContent;btn.disabled=true;btn.textContent='جاري التجهيز…';
+  try{
+    const name='بوليصة '+String(FC.order.code)+'.pdf';
+    const blob=await pdfBlob();const file=new File([blob],name,{type:'application/pdf'});
+    if(how==='share'&&navigator.canShare&&navigator.canShare({files:[file]})){
+      try{await navigator.share({files:[file],title:name});fSay('')}catch(e){if(e.name!=='AbortError')fSay('الإرسال ما كملش، جرّب «تحميل PDF»',1)}
+    }else{
+      const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+      if(how==='share')fSay('الجهاز هذا ما يدعمش الإرسال المباشر، البوليصة نزلت PDF وتقدر تبعثها');
+    }
+  }catch(e){fSay('ما قدرناش نجهّز ملف البوليصة، استعمل «طباعة»',1)}
+  finally{btn.disabled=false;btn.textContent=old}
+}
+$('fGo').onclick=find;
+$('fIn').addEventListener('keydown',e=>{if(e.key==='Enter')find()});
+$('fCam').onchange=async()=>{
+  const f=$('fCam').files[0];$('fCam').value='';if(!f)return;
+  if(!window.ZXingWASM){fSay('مكتبة القراءة ما تحمّلتش، حدّث الصفحة',1);return}
+  fSay('جاري قراءة الباركود…');
+  try{
+    const im=await createImageBitmap(f);const c=document.createElement('canvas'),k=Math.min(1,1800/Math.max(im.width,im.height));
+    c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);const x=c.getContext('2d');x.drawImage(im,0,0,c.width,c.height);
+    const got=(await ZXingWASM.readBarcodes(x.getImageData(0,0,c.width,c.height),{tryHarder:true,maxNumberOfSymbols:4})).map(b=>b.text.trim()).filter(t=>/^[A-Z]?\d{5,12}$/i.test(t));
+    if(!got.length){fSay('ما قريتش الباركود، قرّب الكاميرا أو اكتب الكود',1);return}
+    $('fIn').value=got[0];find();
+  }catch(e){fSay('ما قريتش الصورة، اكتب الكود',1)}
+};
+drawHist();
+}
 
 /* رفع كشف رواجع */
 $('rPick').onclick=()=>$('rPdf').click();
