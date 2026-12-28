@@ -503,7 +503,8 @@ const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;'
 const norm=c=>String(c).trim().toUpperCase().replace(/^N/,'');
 let M=[],P=[],PA=[],SHUT={},got={},view='left',loaded=false,busy=false;
 // P: طرود المهام المفتوحة بس (اللي تظهر للموظف). PA: كل الطرود، عشان المتأخر من مهمة مقفولة يتعرف عليه عادي
-const find=c=>PA.find(p=>norm(p.code)===norm(c));
+// الطرد اللي جا في أكثر من كشف (رجع مرتين): ناخدوه من المهمة المفتوحة، وإلا آخر كشف
+const find=c=>{const m=PA.filter(p=>norm(p.code)===norm(c));return m.filter(p=>!SHUT[p.mid]).pop()||m[m.length-1]};
 const itemsTxt=p=>p.items.map(i=>i.n+' × '+i.q).join(' + ');
 function parseItems(t){return String(t||'').split(' | ').map(x=>{const m=x.match(/^(.*) × (\d+)$/);return m?{n:m[1].trim(),q:+m[2]}:null}).filter(Boolean)}
 const stat=r=>!r?null:r.res==='غير مسجل'?'extra':/كسر/.test(r.res||'')?'broke':/مختلف/.test(r.res||'')?'diff':/نقص/.test(r.res||'')?'miss':'ok';
