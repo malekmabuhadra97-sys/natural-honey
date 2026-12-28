@@ -106,6 +106,9 @@ header p{margin:0;font-size:13px;opacity:.8}
 .lchip.on{border-color:var(--c);color:var(--c)}
 .larr{color:var(--mut);font-weight:900}
 .ltr .lchip{font-size:15px;padding:4px 12px}.ltr .lchip.on{font-weight:900;background:color-mix(in srgb,var(--c) 10%,var(--card))}
+.lsrc{display:inline-block;margin-inline-start:8px;font-size:11px;font-weight:800;padding:1px 8px;border-radius:999px;background:var(--bg);border:1px solid var(--line);color:var(--mut);vertical-align:middle}
+.lsrc.own{background:#13254a;color:#fff;border-color:#13254a}
+.ltl li.own .lbody{border-style:dashed;border-inline-start-style:solid}
 .lsub{font-size:13px;color:var(--mut);margin:2px 0}
 .lgap{margin:4px 0 6px;padding-right:2px;font-size:12px;font-weight:700;color:var(--mut)}
 .fhist{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
@@ -877,7 +880,7 @@ async function find(){
   try{
     const r=await post({action:'nwFind',code:q,print:true});
     if(!r.ok){fSay(r.error==='pin'?'الرمز انتهى، ادخل من جديد':'ما قدرناش نبحث توا، حاول مرة ثانية',1);return}
-    if(!r.found){fSay('الكود '+q+' مش موجود في حسابك في النورس',1);try{await needRet();const x=ourRet({},q);if(x)$('fRes').innerHTML='<div class="card">'+retHtml(x)+'</div>'}catch(e){};return}
+    if(!r.found){fSay('الكود '+q+' مش موجود في حسابك في النورس',1);try{await needRet();const x=ourRet({},q);if(x)$('fRes').innerHTML='<div class="card">'+retHtml(x)+'</div>'+logHtml([],x.ev)}catch(e){};return}
     try{await needRet()}catch(e){}
     r.ours=ourRet(r.order,q);
     FC=r;pushHist(String(r.order.code||q));fSay('');show(r);
@@ -898,7 +901,13 @@ function ourRet(o,q){
     why='استلمناه '+rr.day+' '+rr.time+(rr.det&&rr.res!=='سليم'&&rr.res!=='غير مسجل'?' · '+rr.det:'')+((rr.photos||[]).length?' · 📷 '+rr.photos.length+' صورة':'');}
   else{st=m&&m.closed?'لم يصل — نواقص مُرحّلة':'لم يصل بعد';col=m&&m.closed?'#b42318':'#9a6700'}
   const tag=!p?'🟠 زايد — مش من ضمن الكشف':(p&&rr&&lateOf(p))?'⏰ وصل بعد قفل المهمة':'';
-  return {code:(p||{}).code||rc,task:m?(m.task||'—'):'',mopen:m?!m.closed:false,mstate:m?mState(report(m.id),m):null,st,col,why,tag,type:p&&p.type};
+  // حركات المخزن عندنا — تكمّل بعد حركات النورس في سجل الحالات
+  const ev=[];
+  if(m)ev.push({own:1,k:['','📄','#2f62d0','دخل كشف الرواجع'],m:'انرفع في كشف رواجع المهمة '+(m.task||'—')+(p&&p.type?' · النوع: '+p.type:''),by:'الأدمن',raw:m.day+' '+m.time});
+  if(rr){const kk=rr.res==='غير مسجل'?'none':stat(rr);
+    ev.push({own:1,k:['','📥',XL[kk][2],(!p?'وصل المخزن (زايد)':'استلمه المخزن')+' — '+XL[kk][0]],m:'الفحص: '+XL[kk][0]+(rr.det&&rr.res!=='سليم'&&rr.res!=='غير مسجل'?' — '+rr.det:'')+((rr.photos||[]).length?' · 📷 '+rr.photos.length+' صورة':'')+(p&&lateOf(p)?' · ⏰ وصل بعد قفل المهمة':''),by:rr.emp||'موظف الرواجع',raw:rr.day+' '+rr.time});}
+  if(m&&m.closed&&!rr)ev.push({own:1,k:['','🔒','#475467','انقفلت المهمة'],m:'انقفلت مهمة الرواجع '+(m.task||'—')+(rr?'':' والطرد ما وصلش — نواقص مُرحّلة'),by:'الأدمن',raw:m.closed});
+  return {ev,code:(p||{}).code||rc,task:m?(m.task||'—'):'',mopen:m?!m.closed:false,mstate:m?mState(report(m.id),m):null,st,col,why,tag,type:p&&p.type};
 }
 let RETOK=false;
 async function needRet(){if(!RETOK||!M.length){await load();RETOK=true}}
@@ -920,25 +929,26 @@ const pdt=v=>{const m=String(v||'').match(/(\d{4})[\/-](\d{1,2})[\/-](\d{1,2})[ 
 const dur=ms=>{if(ms==null||ms<0)return '';const mi=Math.round(ms/6e4);if(mi<60)return mi+' دقيقة';const h=Math.floor(mi/60);if(h<48)return h+' ساعة'+(mi%60?' و'+(mi%60)+' د':'');const d=Math.floor(h/24);return d+' يوم'+(h%24?' و'+(h%24)+' ساعة':'')};
 const ago=t=>t?'منذ '+(dur(Date.now()-t)||'لحظات'):'';
 const DAYS=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
-function logHtml(logs){
-  if(!logs.length)return '';
-  const L=logs.map(l=>({m:String(l.message||''),by:l.created_by||'',t:pdt(l.created_at),raw:l.created_at})).sort((a,b)=>(b.t||0)-(a.t||0));
-  const first=L[L.length-1],last=L[0],k0=lkind(last.m);
+function logHtml(logs,own){
+  const L=logs.map(l=>({m:String(l.message||''),by:l.created_by||'',t:pdt(l.created_at),raw:l.created_at})).concat((own||[]).map(e=>Object.assign({t:pdt(e.raw)},e))).sort((a,b)=>(b.t||0)-(a.t||0)||(b.own||0)-(a.own||0));
+  if(!L.length)return '';
+  const KD=x=>x.own?x.k:lkind(x.m);
+  const first=L[L.length-1],last=L[0],k0=KD(last);
   const tr=m=>{const x=m.match(TRX);return x?`<span class="lchip">${esc(x[1])}</span><span class="larr">←</span><span class="lchip on">${esc(x[2])}</span>`:''};
   return `<div class="card lcard">
     <div class="lhd"><h2 style="margin:0">🕘 سجل الحالات</h2><span class="t">${L.length} حركة</span></div>
-    <div class="lnow" style="--c:${k0[2]}"><span class="lic">${k0[1]}</span><div><b>آخر حالة: ${esc(k0[3])}</b><div class="lm">${esc(last.m)}</div><div class="t">${esc(last.raw)} · ${esc(ago(last.t))}</div></div></div>
+    <div class="lnow" style="--c:${k0[2]}"><span class="lic">${k0[1]}</span><div><b>آخر حالة: ${esc(k0[3])}</b><span class="lsrc${last.own?' own':''}">${last.own?'🏠 المخزن':'🚚 النورس'}</span><div class="lm">${esc(last.m)}</div><div class="t">${esc(last.raw)} · ${esc(ago(last.t))}</div></div></div>
     <div class="lsum">
       <div><b>أول حركة</b>${esc(first.raw||'—')}</div>
       <div><b>آخر تحديث</b>${esc(last.raw||'—')}</div>
       <div><b>المدة الكلية</b>${first.t&&last.t?esc(dur(last.t-first.t)||'نفس اللحظة'):'—'}</div>
       <div><b>عدد الحركات</b>${L.length}</div>
     </div>
-    <ol class="ltl">${L.map((x,i)=>{const k=lkind(x.m),nx=L[i+1],gap=nx&&x.t&&nx.t?dur(x.t-nx.t):'';const nd=!nx||!nx.t||!x.t||nx.t.toDateString()!==x.t.toDateString();
-      return `<li style="--c:${k[2]}"${i===0?' class="cur"':''}>
+    <ol class="ltl">${L.map((x,i)=>{const k=KD(x),nx=L[i+1],gap=nx&&x.t&&nx.t?dur(x.t-nx.t):'';const nd=!nx||!nx.t||!x.t||nx.t.toDateString()!==x.t.toDateString();
+      return `<li style="--c:${k[2]}" class="${i===0?'cur':''}${x.own?' own':''}">
         <span class="ldot">${k[1]}</span>
         <div class="lbody">
-          <div class="ltop"><span class="lkind">${esc(k[3])}</span><span class="ltime">${x.t?pad(x.t.getHours())+':'+pad(x.t.getMinutes()):''}</span></div>
+          <div class="ltop"><span class="lkind">${esc(k[3])}<span class="lsrc${x.own?' own':''}">${x.own?'🏠 المخزن':'🚚 النورس'}</span></span><span class="ltime">${x.t?pad(x.t.getHours())+':'+pad(x.t.getMinutes()):''}</span></div>
           ${tr(x.m)?`<div class="ltr">${tr(x.m)}</div><div class="lsub">${esc(x.m)}</div>`:`<div class="lm">${esc(x.m)}</div>`}
           <div class="t">👤 ${esc(x.by||'—')}${x.t?' · '+DAYS[x.t.getDay()]+' '+x.t.getDate()+'/'+(x.t.getMonth()+1)+'/'+x.t.getFullYear():' · '+esc(x.raw)}</div>
         </div>
@@ -965,7 +975,7 @@ function show(r){
       ${o.invoice_number?`<div><b>رقم الفاتورة</b>${esc(o.invoice_number)}</div>`:''}
     </div>
   </div>
-  ${logHtml(r.logs||[])}
+  ${logHtml(r.logs||[],r.ours&&r.ours.ev)}
   <div class="card">
     <h2 style="margin:0 0 4px">🧾 البوليصة</h2>
     <p class="t" style="margin:0">${r.pdf?'هذي صفحة البوليصة الأصلية المحفوظة عندنا من ملف النورس.':'هذي البوليصة من منظومة النورس مباشرة.'}</p>
