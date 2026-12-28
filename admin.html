@@ -109,6 +109,17 @@ header p{margin:0;font-size:13px;opacity:.8}
 .lsrc{display:inline-block;margin-inline-start:8px;font-size:11px;font-weight:800;padding:1px 8px;border-radius:999px;background:var(--bg);border:1px solid var(--line);color:var(--mut);vertical-align:middle}
 .lsrc.own{background:#13254a;color:#fff;border-color:#13254a}
 .ltl li.own .lbody{border-style:dashed;border-inline-start-style:solid}
+.lbang{all:unset;box-sizing:border-box;cursor:pointer;display:inline-grid;place-items:center;width:28px;height:28px;margin-inline-start:8px;border-radius:50%;background:var(--c);color:#fff;font-weight:900;font-size:18px;vertical-align:middle;box-shadow:0 0 0 3px color-mix(in srgb,var(--c) 25%,transparent);animation:lbp 1.6s ease-in-out 2}
+.lbang[aria-expanded=true]{box-shadow:0 0 0 3px var(--ink)}
+.lbang:focus-visible{outline:3px solid #ffbf47;outline-offset:2px}
+@keyframes lbp{50%{transform:scale(1.15)}}
+.liss{margin:8px 0 4px;border:2px solid var(--c);border-radius:10px;overflow:hidden;background:var(--card)}
+.lissh{background:var(--c);color:#fff;font-weight:900;padding:6px 10px}
+.lit{display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center;padding:7px 10px;border-top:1px solid var(--line)}
+.lin{font-weight:800}.lik{font-size:12px;font-weight:900;padding:2px 8px;border-radius:999px;color:#fff;background:#667085}
+.k-broke .lik{background:#d71920}.k-miss .lik{background:#c77700}.k-diff .lik{background:#6b3fa0}.k-left .lik{background:#b42318}
+.liq{font-size:18px;min-width:34px;text-align:center}
+.lisst{padding:6px 10px;border-top:2px solid var(--line);font-weight:700;color:var(--mut)}
 .lsub{font-size:13px;color:var(--mut);margin:2px 0}
 .lgap{margin:4px 0 6px;padding-right:2px;font-size:12px;font-weight:700;color:var(--mut)}
 .fprev{margin-top:12px;display:flex;justify-content:center}
@@ -1092,12 +1103,19 @@ function ourRet(o,q){
     why='استلمناه '+rr.day+' '+rr.time+(rr.det&&rr.res!=='سليم'&&rr.res!=='غير مسجل'?' · '+rr.det:'')+((rr.photos||[]).length?' · 📷 '+rr.photos.length+' صورة':'');}
   else{st=m&&m.closed?'لم يصل — نواقص مُرحّلة':'لم يصل بعد';col=m&&m.closed?'#b42318':'#9a6700'}
   const tag=!p?'🟠 زايد — مش من ضمن الكشف':(p&&rr&&lateOf(p))?'⏰ وصل بعد قفل المهمة':'';
+  // تفاصيل المشكلة لكل منتج (نقص/كسر/مختلف/لم يصل) — تطلع بعلامة «!» في سجل الحالات
+  const its=p&&p.items&&p.items.length?p.items:[{n:'محتوى الطرد',q:1}];
+  let dd=[];try{dd=JSON.parse((rr&&rr.data)||'[]')}catch(e){}
+  const iss=!rr?its.map(it=>({n:it.n,q:it.q,k:'left'})):its.flatMap((it,i)=>{const x=dd[i]||{},o=[];
+    if(+x.b)o.push({n:it.n,q:+x.b,of:it.q,k:'broke'});if(+x.m)o.push({n:it.n,q:+x.m,of:it.q,k:'miss'});if(+x.d)o.push({n:it.n,q:+x.d,of:it.q,k:'diff',w:x.w||''});return o});
+  // فحص قديم بدون تفاصيل لكل منتج: نعرضوا التفاصيل المكتوبة
+  if(rr&&!iss.length&&rr.res!=='سليم'&&rr.res!=='غير مسجل'){const kk=stat(rr);iss.push({n:rr.det||rr.res,q:'',k:kk==='ok'?'broke':kk})}
   // حركات المخزن عندنا — تكمّل بعد حركات النورس في سجل الحالات
   const ev=[];
   if(m)ev.push({own:1,k:['','📄','#2f62d0','دخل كشف الرواجع'],m:'انرفع في كشف رواجع المهمة '+(m.task||'—')+(p&&p.type?' · النوع: '+p.type:''),by:'الأدمن',raw:m.day+' '+m.time});
   if(rr){const kk=rr.res==='غير مسجل'?'none':stat(rr);
-    ev.push({own:1,k:['','📥',XL[kk][2],!p?'تم الاستلام في المخزن (زايد)':'تم الاستلام في المخزن'],m:'الفحص: '+XL[kk][0]+(rr.det&&rr.res!=='سليم'&&rr.res!=='غير مسجل'?' — '+rr.det:'')+((rr.photos||[]).length?' · 📷 '+rr.photos.length+' صورة':'')+(p&&lateOf(p)?' · ⏰ وصل بعد قفل المهمة':''),by:rr.emp||'موظف الرواجع',raw:rr.day+' '+rr.time});}
-  if(m&&m.closed&&!rr)ev.push({own:1,k:['','🔒','#475467','انقفلت المهمة'],m:'انقفلت مهمة الرواجع '+(m.task||'—')+(rr?'':' والطرد ما وصلش — نواقص مُرحّلة'),by:'الأدمن',raw:m.closed});
+    ev.push({own:1,k:['','📥',XL[kk][2],!p?'تم الاستلام في المخزن (زايد)':'تم الاستلام في المخزن'],m:'الفحص: '+XL[kk][0]+(rr.det&&rr.res!=='سليم'&&rr.res!=='غير مسجل'?' — '+rr.det:'')+((rr.photos||[]).length?' · 📷 '+rr.photos.length+' صورة':'')+(p&&lateOf(p)?' · ⏰ وصل بعد قفل المهمة':''),by:rr.emp||'موظف الرواجع',raw:rr.day+' '+rr.time,iss:iss});}
+  if(m&&m.closed&&!rr)ev.push({own:1,k:['','🔒','#b42318','انقفلت المهمة'],m:'انقفلت مهمة الرواجع '+(m.task||'—')+(rr?'':' والطرد ما وصلش — نواقص مُرحّلة'),by:'الأدمن',raw:m.closed,iss:iss});
   return {ev,code:(p||{}).code||rc,task:m?(m.task||'—'):'',mopen:m?!m.closed:false,mstate:m?mState(report(m.id),m):null,st,col,why,tag,type:p&&p.type};
 }
 let RETOK=false;
@@ -1139,8 +1157,9 @@ function logHtml(logs,own){
       return `<li style="--c:${k[2]}" class="${i===0?'cur':''}${x.own?' own':''}">
         <span class="ldot">${k[1]}</span>
         <div class="lbody">
-          <div class="ltop"><span class="lkind">${esc(k[3])}<span class="lsrc${x.own?' own':''}">${x.own?'🏠 المخزن':'🚚 النورس'}</span></span><span class="ltime">${x.t?pad(x.t.getHours())+':'+pad(x.t.getMinutes()):''}</span></div>
+          <div class="ltop"><span class="lkind">${esc(k[3])}<span class="lsrc${x.own?' own':''}">${x.own?'🏠 المخزن':'🚚 النورس'}</span>${x.iss&&x.iss.length?`<button type="button" class="lbang" style="--c:${k[2]}" aria-expanded="false" aria-label="عرض المنتجات الناقصة أو المكسورة">!</button>`:''}</span><span class="ltime">${x.t?pad(x.t.getHours())+':'+pad(x.t.getMinutes()):''}</span></div>
           ${tr(x.m)?`<div class="ltr">${tr(x.m)}</div><div class="lsub">${esc(x.m)}</div>`:`<div class="lm">${esc(x.m)}</div>`}
+          ${x.iss&&x.iss.length?`<div class="liss" hidden><div class="lissh">${x.iss[0].k==='left'?'📦 المنتجات اللي ما وصلتش':'⚠️ المشاكل في المنتجات'}</div>${x.iss.map(it=>`<div class="lit k-${it.k}"><span class="lin">${esc(it.n)}${it.w?' <small>(جا بدله: '+esc(it.w)+')</small>':''}</span><span class="lik">${({left:'لم يصل',broke:'مكسور',miss:'ناقص',diff:'مختلف'})[it.k]}</span><b class="liq">${it.q===''?'—':it.q}${it.of&&it.of!==it.q?' من '+it.of:''}</b></div>`).join('')}<div class="lisst">المجموع: <b>${x.iss.reduce((a,b)=>a+(+b.q||0),0)}</b> قطعة</div></div>`:''}
           <div class="t">👤 ${esc(x.by||'—')}${x.t?' · '+DAYS[x.t.getDay()]+' '+x.t.getDate()+'/'+(x.t.getMonth()+1)+'/'+x.t.getFullYear():' · '+esc(x.raw)}</div>
         </div>
         ${gap?`<div class="lgap">⏱ بعد ${esc(gap)}</div>`:''}
@@ -1279,6 +1298,7 @@ async function out(how){
   finally{btn.disabled=false;btn.textContent=old}
 }
 $('fGo').onclick=find;
+$('fRes').addEventListener('click',e=>{const b=e.target.closest('.lbang');if(!b)return;const box=b.closest('.lbody').querySelector('.liss');if(!box)return;box.hidden=!box.hidden;b.setAttribute('aria-expanded',String(!box.hidden));box.style.setProperty('--c',getComputedStyle(b).getPropertyValue('--c'))});
 window.NHFind=c=>{aTab('find');$('fIn').value=c;find()};
 $('fIn').addEventListener('keydown',e=>{if(e.key==='Enter')find()});
 $('fCam').onchange=async()=>{
