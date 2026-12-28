@@ -109,6 +109,8 @@ header p{margin:0;font-size:13px;opacity:.8}
 .lsrc{display:inline-block;margin-inline-start:8px;font-size:11px;font-weight:800;padding:1px 8px;border-radius:999px;background:var(--bg);border:1px solid var(--line);color:var(--mut);vertical-align:middle}
 .lsrc.own{background:#13254a;color:#fff;border-color:#13254a}
 .ltl li.own .lbody{border-style:dashed;border-inline-start-style:solid}
+.fskel .sk{height:14px;border-radius:7px;margin:10px 0;background:linear-gradient(90deg,var(--line) 25%,var(--bg) 50%,var(--line) 75%);background-size:200% 100%;animation:skm 1.1s linear infinite}
+@keyframes skm{to{background-position:-200% 0}}
 .lbang{all:unset;box-sizing:border-box;cursor:pointer;display:inline-grid;place-items:center;width:28px;height:28px;margin-inline-start:8px;border-radius:50%;background:var(--c);color:#fff;font-weight:900;font-size:18px;vertical-align:middle;box-shadow:0 0 0 3px color-mix(in srgb,var(--c) 25%,transparent);animation:lbp 1.6s ease-in-out 2}
 .lbang[aria-expanded=true]{box-shadow:0 0 0 3px var(--ink)}
 .lbang:focus-visible{outline:3px solid #ffbf47;outline-offset:2px}
@@ -1079,18 +1081,35 @@ const pushHist=c=>{try{const h=[c].concat(hist().filter(x=>x!==c)).slice(0,8);lo
 $('fHist').onclick=e=>{const b=e.target.closest('button[data-c]');if(b){$('fIn').value=b.dataset.c;find()}};
 const tel=v=>v&&v!=='لا يوجد'?`<a href="tel:${esc(v)}">${esc(v)}</a>`:'—';
 const val=v=>v==null||v===''||v==='لا يوجد'?'—':esc(v);
+// كاش نتائج البحث: الضغطة الثانية على نفس الكود تفتح فوراً، والطلب يبدا من لحظة لمس زر «تتبع»
+const FCACHE=new Map(),FTTL=3*60*1000;
+const fKey=q=>String(q||'').trim().replace(/\s+/g,'').toUpperCase();
+function fFetch(q,fresh){
+  const k=fKey(q),c=FCACHE.get(k);
+  if(c&&!fresh&&Date.now()-c.t<FTTL)return c.p;
+  const e0={t:Date.now(),done:false};
+  e0.p=post({action:'nwFind',code:k,print:true}).then(r=>{if(!r||!r.ok)FCACHE.delete(k);else e0.done=true;return r},e=>{FCACHE.delete(k);throw e});
+  FCACHE.set(k,e0);if(FCACHE.size>40)FCACHE.delete(FCACHE.keys().next().value);
+  return p;
+}
+window.NHPre=c=>{try{fFetch(c)}catch(e){}};
+const fSkel=q=>{let x=null;try{if(RETOK)x=ourRet({},q)}catch(e){}
+  return `<div class="card fskel"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h2 style="margin:0">📦 ${esc(q)}</h2><span class="fst">⏳ جاري جلب حالة النورس…</span></div>
+  <div class="sk"></div><div class="sk" style="width:70%"></div><div class="sk" style="width:85%"></div>${x?retHtml(x):''}</div>${x?logHtml([],x.ev):''}`};
 async function find(){
   const q=$('fIn').value.trim().replace(/\s+/g,'');
   if(!q){fSay('اكتب الكود أولاً',1);$('fIn').focus();return}
-  $('fGo').disabled=true;fSay('جاري البحث في النورس…');$('fRes').innerHTML='';FC=null;
+  const k=fKey(q),hit=FCACHE.get(k),warm=hit&&hit.done&&Date.now()-hit.t<FTTL;
+  $('fGo').disabled=true;FC=null;
+  if(!warm){fSay('');$('fRes').innerHTML=fSkel(q)}else fSay('');
   try{
-    const r=await post({action:'nwFind',code:q,print:true});
-    if(!r.ok){fSay(r.error==='pin'?'الرمز انتهى، ادخل من جديد':'ما قدرناش نبحث توا، حاول مرة ثانية',1);return}
-    if(!r.found){fSay('الكود '+q+' مش موجود في حسابك في النورس',1);try{await needRet();const x=ourRet({},q);if(x)$('fRes').innerHTML='<div class="card">'+retHtml(x)+'</div>'+logHtml([],x.ev)}catch(e){};return}
-    try{await needRet()}catch(e){}
+    const [r]=await Promise.all([fFetch(q),needRet().catch(()=>{})]);
+    if($('fIn').value.trim().replace(/\s+/g,'')!==q)return; // المستخدم بحث على كود ثاني
+    if(!r.ok){$('fRes').innerHTML='';fSay(r.error==='pin'?'الرمز انتهى، ادخل من جديد':'ما قدرناش نبحث توا، حاول مرة ثانية',1);return}
+    if(!r.found){fSay('الكود '+q+' مش موجود في حسابك في النورس',1);$('fRes').innerHTML='';try{const x=ourRet({},q);if(x)$('fRes').innerHTML='<div class="card">'+retHtml(x)+'</div>'+logHtml([],x.ev)}catch(e){};return}
     r.ours=ourRet(r.order,q);
     FC=r;pushHist(String(r.order.code||q));fSay('');show(r);
-  }catch(e){fSay('في مشكلة في الاتصال، حاول مرة ثانية',1)}
+  }catch(e){$('fRes').innerHTML='';fSay('في مشكلة في الاتصال، حاول مرة ثانية',1)}
   finally{$('fGo').disabled=false}
 }
 // هل الطرد ضمن رواجعنا؟ ونتيجة الفحص عندنا (الكود قد يجي بحرف قبله عندنا مثل N4988159)
@@ -1304,6 +1323,8 @@ async function out(how){
 $('fGo').onclick=find;
 $('fRes').addEventListener('click',e=>{const b=e.target.closest('.lbang');if(!b)return;const box=b.closest('.lbody').querySelector('.liss');if(!box)return;box.hidden=!box.hidden;b.setAttribute('aria-expanded',String(!box.hidden));box.style.setProperty('--c',getComputedStyle(b).getPropertyValue('--c'))});
 window.NHFind=c=>{aTab('find');$('fIn').value=c;find()};
+// يبدا الجلب من أول لمسة على زر «تتبع» قبل ما تكمل الضغطة
+document.addEventListener('pointerdown',e=>{const o=e.target.closest&&e.target.closest('[data-open]');if(o)window.NHPre(o.dataset.open)},true);
 $('fIn').addEventListener('keydown',e=>{if(e.key==='Enter')find()});
 $('fCam').onchange=async()=>{
   const f=$('fCam').files[0];$('fCam').value='';if(!f)return;
