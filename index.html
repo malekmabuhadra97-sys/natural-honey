@@ -230,7 +230,6 @@ summary::before{content:'▾';margin-inline-end:8px;color:var(--red)}details[ope
       <button data-v="left" aria-selected="true">لم يصل</button>
       <button data-v="in" aria-selected="false">تم استلامه</button>
       <button data-v="broke" aria-selected="false">يوجد كسر</button>
-      <button data-v="flag" aria-selected="false">تنبيهات</button>
     </div>
     <div id="rList"><p class="t">جاري التحميل…</p></div>
   </div>
@@ -539,12 +538,6 @@ function render(){
   if(view==='in')L=insAll.slice().sort((a,b)=>(got[b.code].day+got[b.code].time).localeCompare(got[a.code].day+got[a.code].time)).map(p=>row(p,chipOf(got[p.code])));
   if(view==='broke')L=broke.concat(LT.filter(p=>stat(got[p.code])==='broke'),XS.filter(p=>stat(got[p.code])==='broke')).map(p=>row(p,chipOf(got[p.code]),esc(got[p.code].det||'').replace(/ \| /g,'<br>')));
   if((view==='in'||view==='broke')&&L.length)L.unshift('<p class="t" style="margin:0 0 4px">اضغط على أي طرد لتعديل فحصه.</p>');
-  if(view==='flag'){
-    L=P.filter(p=>p.type==='مدفوع').map(p=>row(p,'<span class="rchip" style="background:var(--warn)">مدفوع</span>','مسجّل في الكشف «مدفوع»، والطرد المدفوع لا يُفترض أن يرجع. يُرجى إبلاغ المشرف.'));
-    L=L.concat(P.filter(p=>got[p.code]&&stat(got[p.code])==='diff').map(p=>row(p,chipOf(got[p.code]),esc(got[p.code].det||'').replace(/ \| /g,'<br>'))));
-    const ex=Object.keys(got).filter(c=>stat(got[c])==='extra');
-    L=L.concat(ex.map(c=>`<div class="rrow"><div class="i"><div class="c">${esc(c)}</div><div class="ritems">وصل ولكنه غير موجود في كشف المهمة · ${esc(got[c].day)}</div></div><span class="rchip" style="background:var(--red)">غير مسجّل</span></div>`));
-  }
   $('rList').innerHTML=L.length?L.join(''):'<p class="t">لا توجد طرود في هذه القائمة.</p>';
 }
 function open(h){$('rsheetIn').innerHTML=h;$('rsheet').hidden=false;document.body.style.overflow='hidden'}
@@ -666,7 +659,7 @@ function check(p0){
     open(`<h2 dir="ltr" style="text-align:right">${esc(p.code)}</h2>
     ${p.x?'':`<p style="margin:0">${esc(p.name)} · ${esc(p.city)} · <span dir="ltr">${esc(p.phone)}</span></p>`}
     ${p.x?`<div class="rwarn" style="background:light-dark(#e3f6ea,#0f2a1b);color:light-dark(#1a6b3c,#9be3b8);display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><span>📄 صورة البوليصة ✓ · ${p.items.length} منتج</span><button class="btn ralt" id="xEdit" style="width:auto;min-height:44px;margin:0;padding:0 12px">✎ تعديل المنتجات</button></div>`:''}
-    ${p.type==='مدفوع'?'<div class="rwarn" style="background:light-dark(#fff1db,#3a2a10);color:light-dark(#7a4700,#ffd28a)">⚠️ هذا الطرد مسجّل «مدفوع» في الكشف، والطرد المدفوع لا يُفترض أن يرجع. افحصه كالمعتاد وبلّغ المشرف.</div>':''}
+    
     ${prev?'<div class="rwarn" style="background:light-dark(#e7f0ff,#14213b);color:light-dark(#13254a,#cfe0ff)">تم فحص هذا الطرد من قبل ('+esc(prev.day)+'). يمكنك تعديل الفحص ثم الحفظ.</div>':''}
     <div class="rtip">افتح الطرد وتأكد من كل منتج قبل الحفظ.</div>
     <button class="btn rbig" id="allOk" style="background:var(--ok)">✓ جميع المنتجات سليمة</button>
