@@ -648,8 +648,8 @@ async function parseManifest(doc){
     const top=hdrY!=null?hdrY-22:1e9;
     const inHdr=y=>hdrYs.some(h=>y<=h+8&&y>h-22);
     const body=its.filter(i=>i.y<top&&!inHdr(i.y));
-    body.forEach(i=>{const m=i.s.trim().match(/^(\d{6,8})N$/);if(m)i.s='N'+m[1]});
-    const anchors=body.filter(i=>/^N?\d{6,8}$/.test(i.s.trim())&&colOf(i.x)==='code').sort((a,b)=>b.y-a.y);
+    body.forEach(i=>{const m=i.s.trim().match(/^(\d{6,8})([A-Z])$/);if(m)i.s=m[2]+m[1]});
+    const anchors=body.filter(i=>/^[A-Z]?\d{6,8}$/.test(i.s.trim())&&colOf(i.x)==='code').sort((a,b)=>b.y-a.y);
     anchors.forEach((a,k)=>{
       const hAbove=hdrYs.filter(h=>h>a.y).sort((x,y)=>x-y)[0];
       let up=k?(anchors[k-1].y+a.y)/2:top;if(hAbove!=null)up=Math.min(up,hAbove-22);
