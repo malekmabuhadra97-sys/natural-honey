@@ -82,6 +82,32 @@ header p{margin:0;font-size:13px;opacity:.8}
 .fr1{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:16px}
 .fr2{font-size:20px;font-weight:900;margin:6px 0 2px}
 .fr3{font-weight:800;color:var(--warn)}
+.lcard .lhd{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}
+.lnow{display:flex;gap:12px;align-items:flex-start;border-radius:14px;padding:12px 14px;background:color-mix(in srgb,var(--c) 10%,var(--card));border:2px solid var(--c)}
+.lnow b{font-size:18px;color:var(--c)}
+.lic{flex:0 0 auto;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font-size:22px;background:var(--c);color:#fff}
+.lm{font-weight:700;line-height:1.5}
+.lsum{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin:12px 0}
+.lsum div{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-weight:800}
+.lsum b{display:block;font-size:12px;color:var(--mut);font-weight:700}
+.ltl{list-style:none;margin:6px 0 0;padding:0;position:relative}
+.ltl li{position:relative;padding:0 52px 0 0;margin:0 0 4px}
+.ltl li::before{content:'';position:absolute;right:19px;top:40px;bottom:-4px;width:3px;background:var(--line);border-radius:2px}
+.ltl li:last-child::before{display:none}
+.ldot{position:absolute;right:0;top:4px;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-size:18px;background:var(--card);border:3px solid var(--c)}
+.ltl li.cur .ldot{background:var(--c);color:#fff;box-shadow:0 0 0 5px color-mix(in srgb,var(--c) 22%,transparent)}
+.lbody{background:var(--bg);border:1px solid var(--line);border-inline-start:4px solid var(--c);border-radius:12px;padding:8px 12px}
+.ltl li.cur .lbody{border-color:var(--c);background:color-mix(in srgb,var(--c) 7%,var(--bg))}
+.ltop{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:2px}
+.lkind{font-weight:900;color:var(--c)}
+.ltime{font-weight:900;font-size:18px;letter-spacing:.5px;direction:ltr}
+.ltr{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:6px 0 2px}
+.lchip{border:1px solid var(--line);border-radius:999px;padding:2px 10px;font-size:13px;font-weight:700;background:var(--card)}
+.lchip.on{border-color:var(--c);color:var(--c)}
+.larr{color:var(--mut);font-weight:900}
+.ltr .lchip{font-size:15px;padding:4px 12px}.ltr .lchip.on{font-weight:900;background:color-mix(in srgb,var(--c) 10%,var(--card))}
+.lsub{font-size:13px;color:var(--mut);margin:2px 0}
+.lgap{margin:4px 0 6px;padding-right:2px;font-size:12px;font-weight:700;color:var(--mut)}
 .fhist{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
 .fhist button{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:4px 12px;cursor:pointer;font-weight:700}
 </style>
@@ -886,6 +912,40 @@ function retHtml(x){
     ${x.type?`<div class="t">النوع في الكشف: ${esc(x.type)} · الكود عندنا: ${esc(x.code)}</div>`:''}
   </div>`;
 }
+// ===== سجل الحالات: خط زمني =====
+const LK=[[/تم التسليم|تسليم الطرد|المسلمة/,'✅','#1a8f4c','تسليم'],[/تسوية|التسوية/,'💰','#0f766e','تسوية'],[/مرتجع|راجع|ارجاع|إرجاع/,'↩','#d71920','إرجاع'],[/مؤجل|تأجيل/,'⏸','#b26a00','تأجيل'],[/مفقود|معدوم|محذوف|إلغاء|الغاء/,'⛔','#7a1c1c','إلغاء/فقد'],[/مع المندوب|إلي المندوب|إلى المندوب|معينة للمندوب|للمندوب/,'🛵','#6b3fa0','مع المندوب'],[/الفرع/,'🏬','#0e7490','الفرع'],[/في الشركة|الشركة/,'🏢','#2f62d0','في الشركة'],[/سعر|المبلغ/,'✏️','#b26a00','تعديل'],[/إضافة|اضافة|محفوظ/,'➕','#7a8699','إضافة']];
+const TRX=/من\s+(.+?)\s+(?:إلي|إلى|الى|الي)\s+(.+?)(?:\s+هذا|\s*$|\s*[،,.])/;
+const lkind=m0=>{const x=String(m0).match(TRX),m=x?x[2]:m0;for(const k of LK)if(k[0].test(m))return k;if(x)for(const k of LK)if(k[0].test(m0))return k;return [null,'•','#667085','حركة']};
+const pdt=v=>{const m=String(v||'').match(/(\d{4})[\/-](\d{1,2})[\/-](\d{1,2})[ T]+(\d{1,2}):(\d{2})(?::(\d{2}))?/);return m?new Date(+m[1],m[2]-1,+m[3],+m[4],+m[5],+(m[6]||0)):null};
+const dur=ms=>{if(ms==null||ms<0)return '';const mi=Math.round(ms/6e4);if(mi<60)return mi+' دقيقة';const h=Math.floor(mi/60);if(h<48)return h+' ساعة'+(mi%60?' و'+(mi%60)+' د':'');const d=Math.floor(h/24);return d+' يوم'+(h%24?' و'+(h%24)+' ساعة':'')};
+const ago=t=>t?'منذ '+(dur(Date.now()-t)||'لحظات'):'';
+const DAYS=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+function logHtml(logs){
+  if(!logs.length)return '';
+  const L=logs.map(l=>({m:String(l.message||''),by:l.created_by||'',t:pdt(l.created_at),raw:l.created_at})).sort((a,b)=>(b.t||0)-(a.t||0));
+  const first=L[L.length-1],last=L[0],k0=lkind(last.m);
+  const tr=m=>{const x=m.match(TRX);return x?`<span class="lchip">${esc(x[1])}</span><span class="larr">←</span><span class="lchip on">${esc(x[2])}</span>`:''};
+  return `<div class="card lcard">
+    <div class="lhd"><h2 style="margin:0">🕘 سجل الحالات</h2><span class="t">${L.length} حركة</span></div>
+    <div class="lnow" style="--c:${k0[2]}"><span class="lic">${k0[1]}</span><div><b>آخر حالة: ${esc(k0[3])}</b><div class="lm">${esc(last.m)}</div><div class="t">${esc(last.raw)} · ${esc(ago(last.t))}</div></div></div>
+    <div class="lsum">
+      <div><b>أول حركة</b>${esc(first.raw||'—')}</div>
+      <div><b>آخر تحديث</b>${esc(last.raw||'—')}</div>
+      <div><b>المدة الكلية</b>${first.t&&last.t?esc(dur(last.t-first.t)||'نفس اللحظة'):'—'}</div>
+      <div><b>عدد الحركات</b>${L.length}</div>
+    </div>
+    <ol class="ltl">${L.map((x,i)=>{const k=lkind(x.m),nx=L[i+1],gap=nx&&x.t&&nx.t?dur(x.t-nx.t):'';const nd=!nx||!nx.t||!x.t||nx.t.toDateString()!==x.t.toDateString();
+      return `<li style="--c:${k[2]}"${i===0?' class="cur"':''}>
+        <span class="ldot">${k[1]}</span>
+        <div class="lbody">
+          <div class="ltop"><span class="lkind">${esc(k[3])}</span><span class="ltime">${x.t?pad(x.t.getHours())+':'+pad(x.t.getMinutes()):''}</span></div>
+          ${tr(x.m)?`<div class="ltr">${tr(x.m)}</div><div class="lsub">${esc(x.m)}</div>`:`<div class="lm">${esc(x.m)}</div>`}
+          <div class="t">👤 ${esc(x.by||'—')}${x.t?' · '+DAYS[x.t.getDay()]+' '+x.t.getDate()+'/'+(x.t.getMonth()+1)+'/'+x.t.getFullYear():' · '+esc(x.raw)}</div>
+        </div>
+        ${gap?`<div class="lgap">⏱ بعد ${esc(gap)}</div>`:''}
+      </li>`}).join('')}</ol>
+  </div>`;
+}
 function show(r){
   const o=r.order,c=String(o.code||'');
   $('fRes').innerHTML=`<div class="card">
@@ -904,8 +964,8 @@ function show(r){
       ${o.captain_notes?`<div><b>ملاحظة المندوب</b>${esc(o.captain_notes)}</div>`:''}
       ${o.invoice_number?`<div><b>رقم الفاتورة</b>${esc(o.invoice_number)}</div>`:''}
     </div>
-    ${(r.logs||[]).length?`<details style="margin-top:12px"><summary style="cursor:pointer;font-weight:800">🕘 سجل الطرد (${r.logs.length})</summary><ul class="flog">${r.logs.map(l=>`<li>${esc(l.message)}<div class="t">${esc(l.created_at)} · ${esc(l.created_by)}</div></li>`).join('')}</ul></details>`:''}
   </div>
+  ${logHtml(r.logs||[])}
   <div class="card">
     <h2 style="margin:0 0 4px">🧾 البوليصة</h2>
     <p class="t" style="margin:0">${r.pdf?'هذي صفحة البوليصة الأصلية المحفوظة عندنا من ملف النورس.':'هذي البوليصة من منظومة النورس مباشرة.'}</p>
