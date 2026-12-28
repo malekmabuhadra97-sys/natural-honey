@@ -1016,7 +1016,7 @@ function renderRep(){
   $('rRepCard').hidden=!sel;
   if(!sel){$('rRep').innerHTML='';return}
   const r=report(sel);
-  const rec=p=>RV(p)?`<button class="dscan rUndo" data-c="${esc(p.code)}" title="يرجع الطرد «لم يصل» والموظف يعاود يفحصه">إلغاء الاستلام</button>`:'';
+  const rec=p=>RV(p)?`<button class="dscan rUndo" data-c="${esc(p.code)}" data-m="${esc(RV(p).mid||'')}" title="يرجع الطرد «لم يصل» والموظف يعاود يفحصه">إلغاء الاستلام</button>`:'';
   const sec=(t,c,arr,f)=>`<h3 class="rsec" style="color:${c}">${t} (${arr.length})</h3>`+(arr.length?arr.map(f).join(''):'<p class="t" style="margin:0">لا يوجد</p>');
   const lb=p=>lateOf(p)?`<div><span class="mlb">⏰ متأخر — من المهمة ${esc(taskOf(p))}</span></div>`:'';
   const base=p=>`<div class="c">${esc(p.code)}</div><div class="i">${lb(p)}<div>${esc(p.name)} · ${esc(p.city)} · <span dir="ltr">${esc(p.phone)}</span>${p.type==='مدفوع'?' · <b style="color:var(--warn)">مدفوع</b>':''}</div>`;
@@ -1058,7 +1058,7 @@ $('rRep').addEventListener('click',e=>{
   if(e.target.closest('#rProdBtn')){productsPdf(e.target.closest('#rProdBtn'));return}
   if(e.target.closest('#rBothBtn')){bothPdf();return}
   const u=e.target.closest('.rUndo');if(u)ask('تلغي استلام الطرد '+u.dataset.c+'؟ يرجع «لم يصل» والموظف يعاود يفحصه.',async()=>{
-    try{const r=await post({action:'retDelete',code:u.dataset.c});if(!r.ok)throw 0;load()}catch(err){$('rMsg').textContent='ما تمش، تأكد من النت'}});
+    try{const r=await post({action:'retDelete',code:u.dataset.c,mid:u.dataset.m||''});if(!r.ok)throw 0;load()}catch(err){$('rMsg').textContent='ما تمش، تأكد من النت'}});
 });
 $('rZoom').onclick=()=>{$('rZoom').hidden=true};
 const rSet=d=>{$('rDay').value=d;RALL=false;renderAll()};
