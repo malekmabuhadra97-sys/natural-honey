@@ -160,7 +160,10 @@ header p{margin:0;font-size:13px;opacity:.8}
 .co-r{background:#fdecec}.co-y{background:#fff6e0}:root[data-theme=dark] .co-r{background:#4a1c1c}:root[data-theme=dark] .co-y{background:#4a3a12}
 table.rep tr.w td{background:light-dark(#fff6e0,#2e2410)}
 .pipe{display:flex;align-items:stretch;gap:6px}.pipe i{align-self:center;font-style:normal;font-weight:900;color:var(--mut)}
-.pst{flex:1;border:1px solid var(--line);border-radius:12px;padding:8px;text-align:center;background:var(--bg)}.pst b{display:block;font-size:24px}.pst span{font-size:12px;font-weight:700;color:var(--mut)}
+.pst{all:unset;box-sizing:border-box;cursor:pointer;flex:1;border:2px solid var(--line);border-radius:12px;padding:8px;text-align:center;background:var(--bg)}
+.pst[aria-pressed=true],.pnote[aria-pressed=true]{outline:3px solid var(--ink);outline-offset:2px}
+.pnote{all:unset;box-sizing:border-box;cursor:pointer;display:block;width:100%;margin-top:8px;padding:10px 12px;border-radius:12px;background:#b25e00;color:#fff;font-weight:800;line-height:1.5}
+.pnote b{font-size:18px}.pnote.un{background:var(--bg);color:var(--ink);border:1px dashed var(--line);font-weight:700}.pst b{display:block;font-size:24px}.pst span{font-size:12px;font-weight:700;color:var(--mut)}
 .pst.warn{border-color:var(--red)}.pst.warn b{color:var(--red)}.pst.ok b{color:var(--ok)}
 .cobtn{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;padding:4px 10px;font-weight:700;cursor:pointer}
 .kpis div{background:var(--bg);border-radius:12px;padding:12px 4px}
@@ -330,9 +333,9 @@ table.rep tr.y td:nth-child(4){color:var(--ok)}table.rep tr.n td:nth-child(4){co
     <button class="dchip" id="rAllD" aria-pressed="true">كل الأيام</button>
   </div>
   <div class="rkp" id="rKpi"></div>
-  <div id="rList" hidden></div>
   <p class="t" id="rNote" style="margin:4px 0 0"></p>
   <div id="rPipe" style="margin-top:12px"></div>
+  <div id="rList" hidden></div>
   <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn" id="rDayRep" style="background:var(--navy);color:#fff">📋 كشف استلام اليوم</button></div>
 </section>
 
@@ -816,7 +819,7 @@ async function load(){
   if(!pin())return;
   try{const r=await fetch(API+'?'+new URLSearchParams({action:'ret',pin:pin()})).then(x=>x.json());
     if(!r.ok)return;
-    M=r.manifests||[];P=(r.parcels||[]).map(a=>({mid:a[0],code:a[1],type:a[2],name:a[3],city:a[4],phone:a[5],items:parseItems(a[6]),date:a[7]}));R=r.recv||{};RX={};(r.recvAll||[]).forEach(a=>{RX[a[1]+'|'+a[0]]={mid:a[1],res:a[2],det:a[3],photos:a[4]?a[4].split(' ').filter(Boolean):[],data:a[5],emp:a[6],day:a[7],time:a[8],note:a[9]||''}});NWR=r.nwRet||[];PC={};P.forEach(p=>PC[p.code]=1);
+    M=r.manifests||[];P=(r.parcels||[]).map(a=>({mid:a[0],code:a[1],type:a[2],name:a[3],city:a[4],phone:a[5],items:parseItems(a[6]),date:a[7]}));R=r.recv||{};RX={};(r.recvAll||[]).forEach(a=>{RX[a[1]+'|'+a[0]]={mid:a[1],res:a[2],det:a[3],photos:a[4]?a[4].split(' ').filter(Boolean):[],data:a[5],emp:a[6],day:a[7],time:a[8],note:a[9]||''}});NWR=r.nwRet||[];NRS=r.nwRS||{};PC={};P.forEach(p=>PC[p.code]=1);
     if(sel&&sel!=='all'&&!sel.startsWith('day:')&&!M.some(m=>m.id===sel))sel='';
     renderAll();
   }catch(e){$('rMsg').textContent='ما قدرناش نجيب الرواجع، تأكد من النت'}
@@ -828,6 +831,10 @@ let KL={},KSEL='';
 function kRows(id){
   const v=KL[id];if(!v)return {head:[],rows:[],cls:[]};
   if(v.man){const rp=m=>report(m.id);return {head:['#','رقم المهمة','الملف','تاريخ الرفع','الطرود','الحالة'],rows:v.man.map((m,i)=>{const s=mState(rp(m),m);return [i+1,m.task||'—',m.name,m.day+' '+m.time,m.n,s?s.t||s[0]||'':'']}),cls:[]}}
+  if(v.nw){const rows=[],cls=[];
+    v.ps.forEach((p,i)=>{const r=p.x?R[p.code]:RV(p);const k=r?(r.res==='غير مسجل'?'none':stat(r)):'';const n=NRS[p.code]||NRS[dg(p.code)]||null;
+      rows.push([i+1,p.code,p.name||'—',p.city||'—',p.mid?taskOf(p):'—',r?XL[k][0]+' · '+r.day+' '+String(r.time).slice(0,5):'لم يصل',n?n[0]:(p.nwSt||'لسه ما تفحصش'),n&&n[1]?n[1].slice(0,16):(p.nwT||'')]);cls.push(r?k:'left')});
+    return {head:['#','كود البوليصة','الزبون','المدينة','المهمة','حالته عندنا','حالته في النورس','وقت تسليم النورس'],rows,cls};}
   const rows=[],cls=[];
   v.ps.forEach((p,i)=>{const r=p.x?R[p.code]:RV(p);const k=r?(r.res==='غير مسجل'?'none':stat(r)):'';
     rows.push([i+1,p.code,p.name||'—',p.city||'—',p.phone||'—',p.items&&p.items.length?itemsTxt(p):'—',p.mid?taskOf(p):'—',r?XL[k][0]:'لم يصل',r?(r.det&&r.res!=='سليم'?r.det:''):'',r?(r.day+' '+String(r.time).slice(0,5)):'—',r?(r.emp||''):'']);
@@ -844,9 +851,9 @@ function renderKList(){
     <div class="lb">${T.rows.length?`<table><thead><tr>${T.head.map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${T.rows.map((r,i)=>`<tr style="background:${colr[T.cls[i]]||'transparent'}">${r.map((c,j)=>`<td${j===1&&!v.man?' class="c"':''}>${esc(c)}</td>`).join('')}${!v.man?`<td><button class="cobtn" data-open="${esc(r[1])}">فتح</button></td>`:''}</tr>`).join('')}</tbody></table>`:'<p style="margin:8px">ما فيش طلبيات في الخانة هذي.</p>'}</div>`;
 }
 $('rKpi').addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(!b)return;KSEL=KSEL===b.dataset.k?'':b.dataset.k;
-  document.querySelectorAll('#rKpi button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.k===KSEL));renderKList();if(KSEL)setTimeout(()=>$('rList').scrollIntoView({behavior:'smooth',block:'start'}),50)});
+  document.querySelectorAll('#rKpi button,#rPipe [data-k]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.k===KSEL));renderKList();if(KSEL)setTimeout(()=>$('rList').scrollIntoView({behavior:'smooth',block:'start'}),50)});
 $('rList').addEventListener('click',async e=>{
-  if(e.target.closest('#kX')){KSEL='';renderKList();document.querySelectorAll('#rKpi button').forEach(x=>x.setAttribute('aria-pressed','false'));return}
+  if(e.target.closest('#kX')){KSEL='';renderKList();document.querySelectorAll('#rKpi button,#rPipe [data-k]').forEach(x=>x.setAttribute('aria-pressed','false'));return}
   const o=e.target.closest('[data-open]');if(o&&window.NHFind){window.NHFind(o.dataset.open);window.scrollTo({top:0,behavior:'smooth'});return}
   const v=KL[KSEL];if(!v)return;const T=kRows(KSEL),scope=RALL?'كل الأيام':'يوم '+rd(),fn=v.t.replace(/[^\u0600-\u06FF\w ]/g,'').trim()+' - '+(RALL?'كل الأيام':rd());
   if(e.target.closest('#kXls')){
@@ -885,18 +892,31 @@ function renderPipe(){
   const openM=new Set(M.filter(m=>!m.closed).map(m=>m.id));
   const s2=P.filter(p=>openM.has(p.mid)&&!RV(p)).length;
   const s3=P.filter(p=>RV(p)).length+extras().length;
-  const nwSet=new Set(NWR.map(([c])=>dg(c)));
-  const noNw=Object.keys(R).filter(c=>NWR.length&&!nwSet.has(dg(c))&&R[c].res!=='غير مسجل').length;
+  // حالة النورس لكل طرد تسلّم عندنا
+  const recAll=P.filter(p=>RV(p)).concat(extras().map(c=>({code:c,mid:'',name:'',city:'',phone:'',type:'زايد',items:[],x:1})));
+  const nwOf=p=>NRS[p.code]||NRS[dg(p.code)]||null;
+  const noNwL=recAll.filter(p=>{const n=nwOf(p);return n&&!/مرتجع تم استلامه/.test(n[0])});
+  const unL=recAll.filter(p=>!nwOf(p));
+  Object.assign(KL,{
+    s1:{t:'🚚 سلّمته الشركة وما جاش في كشف',c:'#b42318',nw:1,ps:s1.map(x=>({code:x.c,mid:'',name:'',city:'',phone:'',items:[],x:1,nwSt:'مرتجع تم استلامه',nwT:String(x.t).slice(0,16)}))},
+    s2:{t:'📄 في كشف مفتوح — قابل للتصوير',c:'#1d3a78',nw:1,ps:P.filter(p=>openM.has(p.mid)&&!RV(p))},
+    s3:{t:'📦 تسلّم للمخزن',c:'#1a8f4c',nw:1,ps:recAll},
+    nwno:{t:'🟠 تسلّم عندنا والنورس ما سجّلهوش «مرتجع تم استلامه»',c:'#b25e00',nw:1,ps:noNwL},
+    nwun:{t:'⏳ لسه ما تفحصتش حالته في النورس',c:'#667085',nw:1,ps:unL}});
+  const sb=(id,n,cls,lbl)=>`<button type="button" class="pst ${cls}" data-k="${id}" aria-pressed="${KSEL===id}" aria-label="${lbl.replace(/<br>/g,' ')}: ${n} — اضغط لعرض الطرود"><b>${n}</b><span>${lbl}</span></button>`;
   $('rPipe').innerHTML=`<div class="pipe">
-    <div class="pst ${s1.length?'warn':''}"><b>${s1.length}</b><span>🚚 سلّمته الشركة<br>وما جاش في كشف</span></div><i>←</i>
-    <div class="pst"><b>${s2}</b><span>📄 في كشف مفتوح<br>قابل للتصوير</span></div><i>←</i>
-    <div class="pst ok"><b>${s3}</b><span>📦 تسلّم للمخزن</span></div></div>
+    ${sb('s1',s1.length,s1.length?'warn':'','🚚 سلّمته الشركة<br>وما جاش في كشف')}<i>←</i>
+    ${sb('s2',s2,'','📄 في كشف مفتوح<br>قابل للتصوير')}<i>←</i>
+    ${sb('s3',recAll.length,'ok','📦 تسلّم للمخزن')}</div>
     ${s1.length?`<details ${s1.some(x=>x.d>=2)?'open':''} style="margin-top:8px"><summary style="cursor:pointer;font-weight:800;color:var(--red)">⚠️ النورس سجّلها «مرتجع تم استلامه» وما جتش في أي كشف (${s1.length})</summary>
       <table style="margin-top:6px"><thead><tr><th>كود البوليصة</th><th>سلّمته الشركة</th><th>من قداش</th><th></th></tr></thead><tbody>${s1.map(x=>`<tr class="${x.d>=2?'co-r':x.d>=1?'co-y':''}"><td class="c">${esc(x.c)}</td><td>${esc(String(x.t).slice(0,16))}</td><td><b>${x.d==null?'—':x.d+' يوم'}</b></td><td><button class="cobtn" data-open="${esc(x.c)}">فتح</button></td></tr>`).join('')}</tbody></table>
       <p class="t">أحمر: أكثر من يومين — طالب النورس بالكشف أو بالطرد.</p></details>`:''}
-    ${noNw?`<p class="t" style="margin:6px 0 0">🟠 ${noNw} طرد تسلّم عندنا والنورس لسه ما سجلهوش «مرتجع تم استلامه».</p>`:''}`;
+    ${noNwL.length?`<button type="button" class="pnote" data-k="nwno" aria-pressed="${KSEL==='nwno'}">🟠 <b>${noNwL.length}</b> طرد تسلّم عندنا والنورس لسه ما سجّلهوش «مرتجع تم استلامه» — <u>اضغط للتتبع والطباعة</u></button>`:''}
+    ${unL.length?`<button type="button" class="pnote un" data-k="nwun" aria-pressed="${KSEL==='nwun'}">⏳ ${unL.length} طرد لسه ما تفحصتش حالته في النورس (يتفحص وحده كل 3 ساعات، أو اضغط «🔄 فحص الآن» في استلام الشركة)</button>`:''}`;
 }
-$('rPipe').addEventListener('click',e=>{const o=e.target.closest('[data-open]');if(o&&window.NHFind){window.NHFind(o.dataset.open);window.scrollTo({top:0,behavior:'smooth'})}});
+$('rPipe').addEventListener('click',e=>{const o=e.target.closest('[data-open]');if(o&&window.NHFind){window.NHFind(o.dataset.open);window.scrollTo({top:0,behavior:'smooth'});return}
+  const b=e.target.closest('[data-k]');if(!b)return;KSEL=KSEL===b.dataset.k?'':b.dataset.k;
+  document.querySelectorAll('#rKpi button,#rPipe [data-k]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.k===KSEL));renderKList();if(KSEL)setTimeout(()=>$('rList').scrollIntoView({behavior:'smooth',block:'start'}),50)});
 function renderAll(){renderPipe();renderDash();renderMan();renderRep();setTimeout(()=>M.filter(m=>m.closed&&!m.archived).forEach(m=>archiveTask(m.id)),1500)}
 function renderDash(){
   const d=rd(),ms=scopeM(),ids=new Set(ms.map(m=>m.id));
@@ -907,7 +927,7 @@ function renderDash(){
   // كل استلام في كشفه (الطرد اللي رجع مرتين ينحسب مرتين، كل مرة في مهمتها)
   const recP=P.filter(p=>{const x=RV(p);return x&&(!d||x.day===d)});
   const rc=f=>recP.filter(p=>!f||stat(RV(p))===f);
-  KL={
+  Object.assign(KL,{
     man:{t:'كشوف مرفوعة',c:'#13254a',man:ms},
     inman:{t:'طرود في الكشوف',c:'#344054',ps:inMan},
     recv:{t:'تم استلامه',c:'#1d3a78',ps:rc('')},
@@ -917,8 +937,8 @@ function renderDash(){
     diff:{t:'منتج مختلف',c:'#6b3fa0',ps:rc('diff')},
     left:{t:'لم يصل',c:'#7a1c1c',ps:inMan.filter(p=>!RV(p))},
     late:{t:'⏰ متأخر من مهام مقفولة',c:'#0b6e99',ps:P.filter(p=>RV(p)&&(!d||RV(p).day===d)&&lateOf(p))},
-    extra:{t:'🟠 زايد (مش في الكشف)',c:'#b25e00',ps:recvd.filter(isExtra).map(c=>({code:c,mid:'',name:'',city:'',phone:'',type:'زايد',items:[],x:1}))}};
-  const k=Object.entries(KL).map(([id,v])=>[v.t,v.man?v.man.length:v.ps.length,v.c,id]);
+    extra:{t:'🟠 زايد (مش في الكشف)',c:'#b25e00',ps:recvd.filter(isExtra).map(c=>({code:c,mid:'',name:'',city:'',phone:'',type:'زايد',items:[],x:1}))}});
+  const k=Object.entries(KL).filter(([id])=>!/^(s1|s2|s3|nwno|nwun)$/.test(id)).map(([id,v])=>[v.t,v.man?v.man.length:v.ps.length,v.c,id]);
   $('rKpi').style.gridTemplateColumns='repeat(auto-fill,minmax(120px,1fr))';
   $('rKpi').innerHTML=k.map(([t,n,c,id])=>`<button type="button" data-k="${id}" class="${n?'':'z'}" style="--tc:${c}" aria-pressed="${KSEL===id}" aria-label="${esc(t)}: ${n} — اضغط لعرض الطلبيات"><b>${n}</b><span>${t}</span></button>`).join('');
   if(KSEL)renderKList();
@@ -926,7 +946,7 @@ function renderDash(){
   $('rNote').textContent=RALL?'كل الأيام · «لم يصل» محسوب على كل الكشوف المرفوعة':('يوم '+d+' · الكشوف المرفوعة في اليوم هذا، والطرود اللي استُلمت فيه');
   $('rDayRep').hidden=RALL;$('rDayRep').textContent='📋 كشف استلام يوم '+d;
 }
-let PC={},RX={},NWR=[];const isExtra=c=>!PC[c];
+let PC={},RX={},NWR=[],NRS={};const isExtra=c=>!PC[c];
 // استلام الطرد في كشفه هو (الطرد اللي رجع مرتين: كل كشف وله استلامه)
 const RV=p=>{if(!p)return undefined;const x=p.mid&&RX[p.mid+'|'+p.code];if(x)return x;const r=R[p.code];return r&&(!p.mid||r.mid===p.mid||!r.mid)?r:undefined};
 const extras=()=>Object.keys(R).filter(isExtra);
