@@ -294,9 +294,21 @@ table.rep tr.y td:nth-child(4){color:var(--ok)}table.rep tr.n td:nth-child(4){co
 .mmsg{margin:0;font-weight:700;font-size:14px}.mmsg:empty{display:none}.mmsg.ok{color:var(--ok)}.mmsg.bad{color:var(--red)}
 @media(max-width:600px){.mstats{grid-template-columns:repeat(3,minmax(0,1fr))}.mbig button{font-size:15px}}
 @media(max-width:600px){.rkp{grid-template-columns:repeat(3,minmax(0,1fr))}}
-.rkp div{background:var(--bg);border-radius:12px;padding:10px 4px}
-.rkp b{display:block;font-size:30px;line-height:1.05;font-weight:800}
-.rkp span{font-size:13px;color:var(--mut);font-weight:700}
+.rkp button{all:unset;box-sizing:border-box;cursor:pointer;display:block;text-align:center;border-radius:14px;padding:12px 4px;color:#fff;background:var(--tc,#13254a);box-shadow:0 2px 0 rgba(0,0,0,.18),inset 0 -3px 0 rgba(0,0,0,.12);transition:transform .08s,filter .15s;min-height:84px}
+.rkp button:hover{filter:brightness(1.08)}.rkp button:active{transform:scale(.97)}
+.rkp button:focus-visible{outline:3px solid #ffbf47;outline-offset:2px}
+.rkp button[aria-pressed=true]{outline:3px solid var(--ink);outline-offset:2px}
+.rkp button.z{opacity:.55}
+.rkp b{display:block;font-size:32px;line-height:1.05;font-weight:900;color:#fff}
+.rkp span{font-size:13px;color:#fff;font-weight:800;opacity:.95}
+#rList{margin-top:12px;border-radius:14px;overflow:hidden;border:2px solid var(--lc,#13254a)}
+#rList .lh{background:var(--lc,#13254a);color:#fff;padding:12px 14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#rList .lh h3{margin:0;font-size:19px;flex:1}#rList .lh .n{background:rgba(255,255,255,.2);border-radius:999px;padding:2px 12px;font-weight:900}
+#rList .lb{padding:10px;max-height:520px;overflow:auto}
+#rList .lbtn{all:unset;cursor:pointer;background:#fff;color:var(--lc,#13254a);border-radius:10px;padding:6px 12px;font-weight:900;font-size:14px}
+#rList .lbtn.x{background:rgba(255,255,255,.18);color:#fff}
+#rList table td{font-size:14px}
+@media(max-width:600px){#rList .lh h3{flex:1 1 100%}#rList .lh{gap:8px}}
 .rsec{margin:14px 0 4px;font-size:17px}
 .rr{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--line)}
 .rr .c{direction:ltr;text-align:right;font-weight:800;min-width:90px}
@@ -318,6 +330,7 @@ table.rep tr.y td:nth-child(4){color:var(--ok)}table.rep tr.n td:nth-child(4){co
     <button class="dchip" id="rAllD" aria-pressed="true">كل الأيام</button>
   </div>
   <div class="rkp" id="rKpi"></div>
+  <div id="rList" hidden></div>
   <p class="t" id="rNote" style="margin:4px 0 0"></p>
   <div id="rPipe" style="margin-top:12px"></div>
   <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn" id="rDayRep" style="background:var(--navy);color:#fff">📋 كشف استلام اليوم</button></div>
@@ -810,6 +823,58 @@ async function load(){
 }
 const parcelsOf=id=>id==='all'?P:id.startsWith('day:')?P.filter(p=>RV(p)&&RV(p).day===id.slice(4)):P.filter(p=>p.mid===id);
 const scopeM=()=>RALL?M:M.filter(m=>m.day===rd());
+/* ===== خانات لوحة الرواجع: اضغط على رقم تطلع طلبياته، وتنطبع PDF أو Excel ===== */
+let KL={},KSEL='';
+function kRows(id){
+  const v=KL[id];if(!v)return {head:[],rows:[],cls:[]};
+  if(v.man){const rp=m=>report(m.id);return {head:['#','رقم المهمة','الملف','تاريخ الرفع','الطرود','الحالة'],rows:v.man.map((m,i)=>{const s=mState(rp(m),m);return [i+1,m.task||'—',m.name,m.day+' '+m.time,m.n,s?s.t||s[0]||'':'']}),cls:[]}}
+  const rows=[],cls=[];
+  v.ps.forEach((p,i)=>{const r=p.x?R[p.code]:RV(p);const k=r?(r.res==='غير مسجل'?'none':stat(r)):'';
+    rows.push([i+1,p.code,p.name||'—',p.city||'—',p.phone||'—',p.items&&p.items.length?itemsTxt(p):'—',p.mid?taskOf(p):'—',r?XL[k][0]:'لم يصل',r?(r.det&&r.res!=='سليم'?r.det:''):'',r?(r.day+' '+String(r.time).slice(0,5)):'—',r?(r.emp||''):'']);
+    cls.push(r?k:'left')});
+  return {head:['#','كود البوليصة','الزبون','المدينة','الهاتف','المنتجات','المهمة','الحالة','التفاصيل','وقت الاستلام','الموظف'],rows,cls};
+}
+function renderKList(){
+  const v=KL[KSEL],box=$('rList');if(!v){box.hidden=true;return}
+  const T=kRows(KSEL),scope=RALL?'كل الأيام':'يوم '+rd();
+  box.style.setProperty('--lc',v.c);box.hidden=false;
+  const colr={ok:'#e8f6ee',broke:'#fdecec',miss:'#fff3e0',diff:'#f1ebfa',left:'#fdecec',none:'#f2f4f7'};
+  box.innerHTML=`<div class="lh"><h3>${esc(v.t)}</h3><span class="n">${T.rows.length}</span><span style="opacity:.85;font-weight:700">${esc(scope)}</span>
+    <button class="lbtn" id="kPdf">🖨 طباعة PDF</button><button class="lbtn" id="kXls">⬇ Excel</button><button class="lbtn x" id="kX" aria-label="إغلاق">✕</button></div>
+    <div class="lb">${T.rows.length?`<table><thead><tr>${T.head.map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${T.rows.map((r,i)=>`<tr style="background:${colr[T.cls[i]]||'transparent'}">${r.map((c,j)=>`<td${j===1&&!v.man?' class="c"':''}>${esc(c)}</td>`).join('')}${!v.man?`<td><button class="cobtn" data-open="${esc(r[1])}">فتح</button></td>`:''}</tr>`).join('')}</tbody></table>`:'<p style="margin:8px">ما فيش طلبيات في الخانة هذي.</p>'}</div>`;
+}
+$('rKpi').addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(!b)return;KSEL=KSEL===b.dataset.k?'':b.dataset.k;
+  document.querySelectorAll('#rKpi button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.k===KSEL));renderKList();if(KSEL)setTimeout(()=>$('rList').scrollIntoView({behavior:'smooth',block:'start'}),50)});
+$('rList').addEventListener('click',async e=>{
+  if(e.target.closest('#kX')){KSEL='';renderKList();document.querySelectorAll('#rKpi button').forEach(x=>x.setAttribute('aria-pressed','false'));return}
+  const o=e.target.closest('[data-open]');if(o&&window.NHFind){window.NHFind(o.dataset.open);window.scrollTo({top:0,behavior:'smooth'});return}
+  const v=KL[KSEL];if(!v)return;const T=kRows(KSEL),scope=RALL?'كل الأيام':'يوم '+rd(),fn=v.t.replace(/[^\u0600-\u06FF\w ]/g,'').trim()+' - '+(RALL?'كل الأيام':rd());
+  if(e.target.closest('#kXls')){
+    if(!window.XLSX)return;const ws=XLSX.utils.aoa_to_sheet([[v.t,scope],['العدد',T.rows.length],[],T.head,...T.rows]);ws['!cols']=T.head.map((h,i)=>({wch:i===0?5:i===5||i===8?30:14}));
+    const wb=XLSX.utils.book_new();wb.Workbook={Views:[{RTL:true}]};XLSX.utils.book_append_sheet(wb,ws,'القائمة');
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([XLSX.write(wb,{bookType:'xlsx',type:'array'})],{type:'application/octet-stream'}));a.download=fn+'.xlsx';document.body.appendChild(a);a.click();a.remove();return}
+  const b=e.target.closest('#kPdf');if(!b)return;
+  if(!window.html2canvas||!window.jspdf){alert('أدوات PDF ما تحمّلتش، حدّث الصفحة');return}
+  const old=b.textContent;b.textContent='جاري التجهيز…';
+  const host=document.createElement('div');host.style.cssText='position:fixed;left:-10000px;top:0;width:1123px;background:#fff;color:#111;direction:rtl;font:13px/1.4 Tajawal,Tahoma,sans-serif';document.body.appendChild(host);
+  try{
+    const land=!v.man,W=land?1123:794,H=land?794:1123,per=land?17:30,first=land?14:26,ch=[T.rows.slice(0,first)];for(let i=first;i<T.rows.length;i+=per)ch.push(T.rows.slice(i,i+per));
+    const colr={ok:'#e8f6ee',broke:'#fdecec',miss:'#fff3e0',diff:'#f1ebfa',left:'#fdecec',none:'#f2f4f7'};
+    const pdf=new jspdf.jsPDF({unit:'pt',format:'a4',orientation:land?'landscape':'portrait'});let st0=0;
+    const stamp=today()+' '+new Date().toLocaleTimeString('ar-LY',{hour:'2-digit',minute:'2-digit'});
+    for(let k=0;k<ch.length;k++){
+      host.style.width=W+'px';
+      host.innerHTML=`<div style="width:${W}px;height:${H}px;padding:32px 36px;box-sizing:border-box;position:relative">${k===0?`<div style="background:${v.c};color:#fff;border-radius:12px;padding:14px 18px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center"><div><div style="font-size:24px;font-weight:900">${esc(v.t)}</div><div style="opacity:.9">الرواجع · ${esc(scope)}</div></div><div style="font-size:34px;font-weight:900">${T.rows.length}</div></div>`:''}
+        <table style="width:100%;border-collapse:collapse">${'<tr>'+T.head.map(h=>`<th style="background:${v.c};color:#fff;border:1px solid #bbb;padding:6px;text-align:right">${esc(h)}</th>`).join('')+'</tr>'}${ch[k].map((r,i)=>`<tr style="background:${colr[T.cls[st0+i]]||'#fff'}">${r.map((c,j)=>`<td style="border:1px solid #ccc;padding:5px 6px;${j===1?'direction:ltr;text-align:right;font-weight:800':''}">${esc(c)}</td>`).join('')}</tr>`).join('')}</table>
+        <div style="position:absolute;bottom:18px;left:36px;right:36px;font-size:11px;color:#666;display:flex;justify-content:space-between"><span>${esc(stamp)}</span><span>صفحة ${k+1} من ${ch.length}</span></div></div>`;
+      st0+=ch[k].length;
+      const cv=await html2canvas(host.firstElementChild,{scale:2,backgroundColor:'#ffffff'});if(k)pdf.addPage();
+      pdf.addImage(cv.toDataURL('image/jpeg',.92),'JPEG',0,0,land?841.89:595.28,land?595.28:841.89);
+    }
+    pdf.save(fn+'.pdf');
+  }catch(err){console.error(err);alert('صار خطأ في PDF، عاود')}
+  host.remove();b.textContent=old;
+});
 /* ===== مسار الرواجع: النورس سلّم ← في كشف ← تسلّم للمخزن ===== */
 const dg=v=>String(v||'').toUpperCase().replace(/^[A-Z]+/,'');
 const daysSince=t=>{const m=String(t||'').match(/(\d{4})-(\d{2})-(\d{2})/);return m?Math.floor((Date.now()-new Date(+m[1],m[2]-1,+m[3]))/864e5):null};
@@ -838,9 +903,25 @@ function renderDash(){
   const inMan=P.filter(p=>ids.has(p.mid));
   const recvd=Object.keys(R).filter(c=>!d||R[c].day===d);
   const st=c=>stat(R[c]);
-  const k=[['كشوف مرفوعة',ms.length,''],['طرود في الكشوف',inMan.length,''],['تم استلامه',recvd.filter(c=>!isExtra(c)).length,'var(--navy)'],['وصل سليم',recvd.filter(c=>!isExtra(c)&&st(c)==='ok').length,'var(--ok)'],['به كسر',recvd.filter(c=>!isExtra(c)&&st(c)==='broke').length,'var(--red)'],['به نقص',recvd.filter(c=>!isExtra(c)&&st(c)==='miss').length,'var(--warn)'],['منتج مختلف',recvd.filter(c=>!isExtra(c)&&st(c)==='diff').length,'#6b3fa0'],['لم يصل',inMan.filter(p=>!RV(p)).length,''],['⏰ متأخر من مهام مقفولة',P.filter(p=>RV(p)&&(!d||RV(p).day===d)&&lateOf(p)).length,'#0b6e99'],['🟠 زايد (مش في الكشف)',recvd.filter(isExtra).length,'var(--warn)']];
+  const pOf=c=>P.find(p=>p.code===c&&RV(p))||P.find(p=>p.code===c)||{code:c,mid:'',name:'',city:'',phone:'',type:'',items:[]};
+  // كل استلام في كشفه (الطرد اللي رجع مرتين ينحسب مرتين، كل مرة في مهمتها)
+  const recP=P.filter(p=>{const x=RV(p);return x&&(!d||x.day===d)});
+  const rc=f=>recP.filter(p=>!f||stat(RV(p))===f);
+  KL={
+    man:{t:'كشوف مرفوعة',c:'#13254a',man:ms},
+    inman:{t:'طرود في الكشوف',c:'#344054',ps:inMan},
+    recv:{t:'تم استلامه',c:'#1d3a78',ps:rc('')},
+    ok:{t:'وصل سليم',c:'#1a8f4c',ps:rc('ok')},
+    broke:{t:'به كسر',c:'#d71920',ps:rc('broke')},
+    miss:{t:'به نقص',c:'#c77700',ps:rc('miss')},
+    diff:{t:'منتج مختلف',c:'#6b3fa0',ps:rc('diff')},
+    left:{t:'لم يصل',c:'#7a1c1c',ps:inMan.filter(p=>!RV(p))},
+    late:{t:'⏰ متأخر من مهام مقفولة',c:'#0b6e99',ps:P.filter(p=>RV(p)&&(!d||RV(p).day===d)&&lateOf(p))},
+    extra:{t:'🟠 زايد (مش في الكشف)',c:'#b25e00',ps:recvd.filter(isExtra).map(c=>({code:c,mid:'',name:'',city:'',phone:'',type:'زايد',items:[],x:1}))}};
+  const k=Object.entries(KL).map(([id,v])=>[v.t,v.man?v.man.length:v.ps.length,v.c,id]);
   $('rKpi').style.gridTemplateColumns='repeat(auto-fill,minmax(120px,1fr))';
-  $('rKpi').innerHTML=k.map(([t,n,c])=>`<div><b${c?` style="color:${c}"`:''}>${n}</b><span>${t}</span></div>`).join('');
+  $('rKpi').innerHTML=k.map(([t,n,c,id])=>`<button type="button" data-k="${id}" class="${n?'':'z'}" style="--tc:${c}" aria-pressed="${KSEL===id}" aria-label="${esc(t)}: ${n} — اضغط لعرض الطلبيات"><b>${n}</b><span>${t}</span></button>`).join('');
+  if(KSEL)renderKList();
   $('rAllD').setAttribute('aria-pressed',RALL);$('rDay').disabled=RALL;$('rPrevD').disabled=RALL;$('rNextD').disabled=RALL;
   $('rNote').textContent=RALL?'كل الأيام · «لم يصل» محسوب على كل الكشوف المرفوعة':('يوم '+d+' · الكشوف المرفوعة في اليوم هذا، والطرود اللي استُلمت فيه');
   $('rDayRep').hidden=RALL;$('rDayRep').textContent='📋 كشف استلام يوم '+d;
