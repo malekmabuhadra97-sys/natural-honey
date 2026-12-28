@@ -1090,7 +1090,7 @@ function fFetch(q,fresh){
   const e0={t:Date.now(),done:false};
   e0.p=post({action:'nwFind',code:k,print:true}).then(r=>{if(!r||!r.ok)FCACHE.delete(k);else e0.done=true;return r},e=>{FCACHE.delete(k);throw e});
   FCACHE.set(k,e0);if(FCACHE.size>40)FCACHE.delete(FCACHE.keys().next().value);
-  return p;
+  return e0.p;
 }
 window.NHPre=c=>{try{fFetch(c)}catch(e){}};
 const fSkel=q=>{let x=null;try{if(RETOK)x=ourRet({},q)}catch(e){}
