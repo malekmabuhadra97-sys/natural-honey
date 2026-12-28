@@ -442,8 +442,9 @@ function renderTab(){
     if(ALL)h='<p>الموظفين يتعرضوا يوم بيوم: اختار يوم من فوق.</p>';else h=B.length?`<p style="margin-top:0;font-weight:700">المجموع يوم ${esc(D.day)}: ${tot} بوليصة</p><table><thead><tr><th>الموظف</th><th>آخر تحديث</th><th>صوّر</th><th>المفترض وقت البدء</th></tr></thead><tbody>${B.map(b=>`<tr><td>${esc(b.emp||'بدون اسم')}</td><td>${esc(b.time)}</td><td><b>${b.scanned}</b></td><td>${b.decl}</td></tr>`).join('')}</tbody></table>`:'<p>ما فيش دفعات في اليوم هذا.</p>'}
   if(tab==='done')h=V.done.length?`<table><thead><tr><th>كود البوليصة</th><th>الملف</th><th>الموظف</th><th>التاريخ</th><th>الوقت</th><th></th></tr></thead><tbody>${V.done.slice().reverse().map(p=>`<tr><td class="c">${esc(p.code)}</td><td>${esc(p.file)}</td><td>${esc(p.emp)}</td><td>${esc(p.day)}</td><td>${esc(p.time)}</td><td><button class="dscan" data-c="${esc(p.code)}">حذف</button></td></tr>`).join('')}</tbody></table>`:'<p>ما تجهز شي لسه.</p>';
   if(tab==='rep'){const R=report();
-    h=`<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px"><span class="rk">الإجمالي <b>${R.rows.length}</b></span><span class="rk" style="background:var(--ok)">تم التصوير <b>${R.ok}</b></span><span class="rk" style="background:var(--red)">لم يتم التصوير <b>${R.rows.length-R.ok}</b></span><span class="rk" style="background:#2f62d0">🚚 استلمتها الشركة <b>${R.co}</b></span><span class="rk" style="background:#b26a00">تصوّرت وما استلمتهاش <b>${R.ok-R.co}</b></span>${R.rows.length?'<button class="btn" id="repPrint" style="background:var(--navy);color:#fff;margin-inline-start:auto">⬇ حفظ PDF</button><button class="btn" id="repXls" style="background:var(--ok);color:#fff">⬇ الكشف Excel</button>':''}</div>`+
-      (R.rows.length?`<table class="rep"><thead><tr><th>#</th><th>كود البوليصة</th><th>الملف</th><th>الحالة</th><th>وقت التصوير</th><th>استلام الشركة</th><th>المدة</th></tr></thead><tbody>${R.rows.map((r,i)=>`<tr class="${r.ok?(r.co?'y':'w'):'n'}"><td>${i+1}</td><td class="c">${esc(r.code)}</td><td>${esc(r.file)}</td><td><b>${r.ok?'✓ تم التصوير':'✗ لم يتم التصوير'}</b></td><td>${r.ok?esc((r.day!==R.day?r.day+' ':'')+r.time):'—'}</td><td>${r.ok?(r.co?'✅ '+esc(r.coAt):'⏳ '+esc(r.coSt)):'—'}</td><td>${r.co?esc(r.coGap):'—'}</td></tr>`).join('')}</tbody></table>`
+    h=`<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px"><span class="rk">الإجمالي <b>${R.rows.length}</b></span><span class="rk" style="background:var(--ok)">تم التصوير <b>${R.ok}</b></span><span class="rk" style="background:var(--red)">لم يتم التصوير <b>${R.rows.length-R.ok}</b></span><span class="rk" style="background:#2f62d0">🚚 استلمتها الشركة <b>${R.co}</b></span><span class="rk" style="background:#b26a00">تصوّرت وما استلمتهاش <b>${R.ok-R.co}</b></span><span class="rk" style="background:#475467">القطع <b>${R.pcs}</b></span>${R.rows.length?'<button class="btn" id="repPrint" style="background:var(--navy);color:#fff;margin-inline-start:auto">⬇ حفظ PDF</button><button class="btn" id="repXls" style="background:var(--ok);color:#fff">⬇ الكشف Excel</button>':''}</div>`+
+      (Object.keys(R.byP).length?`<p class="t" style="margin:0 0 8px">📦 ${Object.entries(R.byP).sort((a,b)=>b[1]-a[1]).map(([n,q])=>esc(n)+': <b>'+q+'</b>').join(' · ')}</p>`:'')+
+      (R.rows.length?`<table class="rep"><thead><tr><th>#</th><th>كود البوليصة</th><th>الملف</th><th>المنتج</th><th>الكمية</th><th>الحالة</th><th>وقت التصوير</th><th>استلام الشركة</th><th>المدة</th></tr></thead><tbody>${R.rows.map((r,i)=>`<tr class="${r.ok?(r.co?'y':'w'):'n'}"><td>${i+1}</td><td class="c">${esc(r.code)}</td><td>${esc(r.file)}</td><td>${r.prod?esc(r.prod):'<span class="t">…</span>'}</td><td><b>${esc(r.qty||'—')}</b></td><td><b>${r.ok?'✓ تم التصوير':'✗ لم يتم التصوير'}</b></td><td>${r.ok?esc((r.day!==R.day?r.day+' ':'')+r.time):'—'}</td><td>${r.ok?(r.co?'✅ '+esc(r.coAt):'⏳ '+esc(r.coSt)):'—'}</td><td>${r.co?esc(r.coGap):'—'}</td></tr>`).join('')}</tbody></table>`
       :`<p>ما فيش ملفات انرفعت ${R.day?'يوم '+esc(R.day):''}. اختار يوم ثاني من التاريخ فوق.</p>`)}
   if(tab==='co'){const S=coStats(V.done),late=S.no.slice().sort((a,b)=>(b.age||0)-(a.age||0));
     const cls=r=>r.age>6*36e5?'co-r':r.age>36e5?'co-y':'';
@@ -469,10 +470,13 @@ function report(){
   const rows=[];
   V.pending.forEach(p=>{rows.push({code:p.code,file:p.file,ok:false})});
   V.done.forEach(p=>{rows.push({code:p.code,file:p.file,ok:true,day:p.day,time:p.time,emp:p.emp})});
+  rows.forEach(r=>{const it=D.items&&D.items[r.code];r.prod=it?it[0]:'';r.qty=it?it[1]:''});
   rows.forEach(r=>{if(!r.ok)return;const c=cf(r.code),s0=dts(r.day,r.time),t=c&&c.ok?dts(c.t.slice(0,10),c.t.slice(11)):null;
     r.co=!!(c&&c.ok);r.coSt=c?c.st:'لسه ما تفحصتش';r.coAt=r.co?c.t.slice(0,16):'';r.coGap=s0&&t?hm(t-s0):''});
   rows.sort((a,b)=>a.ok-b.ok||(a.co?1:0)-(b.co?1:0));
-  return {day,rows,ok:rows.filter(r=>r.ok).length,co:rows.filter(r=>r.co).length};
+  const pcs=rows.reduce((a,r)=>a+(Number(r.qty)||0),0),byP={};
+  rows.forEach(r=>{if(!r.prod)return;String(r.prod).split('، ').forEach(x=>{const m=x.match(/^(.*?)\s*\((\d+)\)$/);const n=m?m[1]:x,q=m?Number(m[2]):(Number(r.qty)||1);byP[n]=(byP[n]||0)+q})});
+  return {day,rows,ok:rows.filter(r=>r.ok).length,co:rows.filter(r=>r.co).length,pcs,byP};
 }
 /* حفظ الكشف ملف PDF (A4) — نرسم كل صفحة كصورة باش العربي يطلع صح */
 async function savePdf(btn){
@@ -485,8 +489,8 @@ async function savePdf(btn){
   const host=document.createElement('div');
   host.style.cssText='position:fixed;left:-10000px;top:0;width:794px;background:#fff;color:#111;direction:rtl;font:14px/1.45 Tajawal,Tahoma,sans-serif';
   document.body.appendChild(host);
-  const th='<tr><th style="width:36px">#</th><th>كود البوليصة</th><th>الملف</th><th>التصوير</th><th style="width:88px">وقت التصوير</th><th style="width:150px">استلام الشركة</th><th style="width:70px">المدة</th></tr>';
-  const row=(r,i)=>`<tr style="background:${!r.ok?'#fdecec':r.co?'#eaf7ef':'#fff6e0'}"><td>${i+1}</td><td style="direction:ltr;text-align:right;font-weight:800">${esc(r.code)}</td><td style="font-size:12px">${esc(r.file)}</td><td style="font-weight:800;color:${r.ok?'#1a8f4c':'#d71920'}">${r.ok?'✓ تم':'✗ لم يتم'}</td><td>${r.ok?esc((r.day&&r.day!==R.day?r.day+' ':'')+String(r.time).slice(0,5)):'—'}</td><td style="font-weight:700;color:${r.co?'#1a8f4c':'#b26a00'}">${r.ok?(r.co?'✓ '+esc(r.coAt):'⏳ '+esc(r.coSt)):'—'}</td><td>${r.co?esc(r.coGap):'—'}</td></tr>`;
+  const th='<tr><th style="width:30px">#</th><th style="width:86px">كود البوليصة</th><th>المنتج</th><th style="width:44px">الكمية</th><th style="width:52px">التصوير</th><th style="width:88px">وقت التصوير</th><th style="width:150px">استلام الشركة</th><th style="width:70px">المدة</th></tr>';
+  const row=(r,i)=>`<tr style="background:${!r.ok?'#fdecec':r.co?'#eaf7ef':'#fff6e0'}"><td>${i+1}</td><td style="direction:ltr;text-align:right;font-weight:800">${esc(r.code)}</td><td style="font-size:12.5px">${esc(r.prod||'—')}</td><td style="font-weight:800;text-align:center">${esc(r.qty||'—')}</td><td style="font-weight:800;color:${r.ok?'#1a8f4c':'#d71920'}">${r.ok?'✓ تم':'✗ لم يتم'}</td><td>${r.ok?esc((r.day&&r.day!==R.day?r.day+' ':'')+String(r.time).slice(0,5)):'—'}</td><td style="font-weight:700;color:${r.co?'#1a8f4c':'#b26a00'}">${r.ok?(r.co?'✓ '+esc(r.coAt):'⏳ '+esc(r.coSt)):'—'}</td><td>${r.co?esc(r.coGap):'—'}</td></tr>`;
   const css='<style>.pg{width:794px;height:1123px;padding:40px 44px;box-sizing:border-box;position:relative}table{width:100%;border-collapse:collapse}th,td{border:1px solid #bbb;padding:6px 8px;text-align:right}th{background:#13254a;color:#fff}.ft{position:absolute;bottom:24px;left:44px;right:44px;font-size:11px;color:#666;display:flex;justify-content:space-between}</style>';
   const first=24,per=34,chunks=[];
   chunks.push(R.rows.slice(0,first));for(let i=first;i<R.rows.length;i+=per)chunks.push(R.rows.slice(i,i+per));
@@ -495,8 +499,8 @@ async function savePdf(btn){
     const pdf=new jspdf.jsPDF({unit:'pt',format:'a4'});
     let start=0;
     for(let k=0;k<chunks.length;k++){
-      const head=k===0?`<div style="border-bottom:4px solid #d71920;padding-bottom:8px;margin-bottom:12px"><div style="font-size:24px;font-weight:800">كشف التجهيز واستلام الشركة · ${esc(lbl)}</div><div style="color:#555">كل بوليصة: هل تصوّرت عندنا، وهل استلمتها شركة الشحن ومتى</div></div>
-        <div style="display:flex;gap:10px;margin-bottom:12px">${[['الإجمالي',R.rows.length,'#13254a'],['تم التصوير',R.ok,'#1a8f4c'],['لم يتم التصوير',R.rows.length-R.ok,'#d71920'],['استلمتها الشركة',R.co,'#2f62d0'],['ما استلمتهاش',R.ok-R.co,'#b26a00'],['زايدة',ex.length,'#7a5a00']].map(([t,n,c])=>`<div style="flex:1;background:${c};color:#fff;border-radius:10px;padding:8px 10px;font-weight:800">${t}<div style="font-size:26px">${n}</div></div>`).join('')}</div>`:'';
+      const head=k===0?`<div style="border-bottom:4px solid #d71920;padding-bottom:8px;margin-bottom:12px"><div style="font-size:24px;font-weight:800">كشف التجهيز واستلام الشركة · ${esc(lbl)}</div><div style="color:#555">كل بوليصة: المنتج والكمية، هل تصوّرت عندنا، وهل استلمتها شركة الشحن ومتى</div></div>${Object.keys(R.byP).length?`<div style="margin:-4px 0 10px;font-size:13px;color:#333">📦 ${Object.entries(R.byP).sort((a,b)=>b[1]-a[1]).map(([n,q])=>esc(n)+': <b>'+q+'</b>').join(' · ')}${ex.length?' · زايدة: <b>'+ex.length+'</b>':''}</div>`:''}
+        <div style="display:flex;gap:10px;margin-bottom:12px">${[['الإجمالي',R.rows.length,'#13254a'],['تم التصوير',R.ok,'#1a8f4c'],['لم يتم التصوير',R.rows.length-R.ok,'#d71920'],['استلمتها الشركة',R.co,'#2f62d0'],['ما استلمتهاش',R.ok-R.co,'#b26a00'],['القطع',R.pcs,'#475467']].map(([t,n,c])=>`<div style="flex:1;background:${c};color:#fff;border-radius:10px;padding:8px 10px;font-weight:800">${t}<div style="font-size:26px">${n}</div></div>`).join('')}</div>`:'';
       host.innerHTML=css+`<div class="pg">${head}<table><thead>${th}</thead><tbody>${chunks[k].map((r,i)=>row(r,start+i)).join('')}</tbody></table><div class="ft"><span>${esc(stamp)}</span><span>صفحة ${k+1} من ${chunks.length}</span></div></div>`;
       start+=chunks[k].length;
       const cv=await html2canvas(host.firstElementChild.nextElementSibling,{scale:2,backgroundColor:'#ffffff'});
@@ -511,9 +515,9 @@ async function savePdf(btn){
 function xlsReport(){
   if(!window.XLSX)return;
   const R=report();
-  const aoa=[['كشف التجهيز واستلام الشركة',R.day||'كل الأيام'],['الإجمالي',R.rows.length],['تم التصوير',R.ok],['لم يتم التصوير',R.rows.length-R.ok],['استلمتها الشركة',R.co],['تصوّرت وما استلمتهاش',R.ok-R.co],[],['#','كود البوليصة','الملف','الحالة','تاريخ التصوير','وقت التصوير','استلمتها الشركة','وقت استلام الشركة','المدة','حالة النورس'],
-    ...R.rows.map((r,i)=>[i+1,r.code,r.file,r.ok?'تم التصوير':'لم يتم التصوير',r.ok?r.day:'',r.ok?r.time:'',r.ok?(r.co?'نعم':'لا'):'',r.coAt||'',r.coGap||'',r.ok?r.coSt:''])];
-  const ws=XLSX.utils.aoa_to_sheet(aoa);ws['!cols']=[{wch:6},{wch:16},{wch:30},{wch:16},{wch:14},{wch:12},{wch:14},{wch:18},{wch:12},{wch:22}];
+  const aoa=[['كشف التجهيز واستلام الشركة',R.day||'كل الأيام'],['الإجمالي',R.rows.length],['تم التصوير',R.ok],['لم يتم التصوير',R.rows.length-R.ok],['استلمتها الشركة',R.co],['تصوّرت وما استلمتهاش',R.ok-R.co],['إجمالي القطع',R.pcs],...Object.entries(R.byP).map(([n,q])=>['  '+n,q]),[],['#','كود البوليصة','الملف','المنتج','الكمية','الحالة','تاريخ التصوير','وقت التصوير','استلمتها الشركة','وقت استلام الشركة','المدة','حالة النورس'],
+    ...R.rows.map((r,i)=>[i+1,r.code,r.file,r.prod||'',Number(r.qty)||'',r.ok?'تم التصوير':'لم يتم التصوير',r.ok?r.day:'',r.ok?r.time:'',r.ok?(r.co?'نعم':'لا'):'',r.coAt||'',r.coGap||'',r.ok?r.coSt:''])];
+  const ws=XLSX.utils.aoa_to_sheet(aoa);ws['!cols']=[{wch:6},{wch:16},{wch:30},{wch:26},{wch:8},{wch:16},{wch:14},{wch:12},{wch:14},{wch:18},{wch:12},{wch:22}];
   const wb=XLSX.utils.book_new();wb.Workbook={Views:[{RTL:true}]};XLSX.utils.book_append_sheet(wb,ws,'الكشف');
   const blob=new Blob([XLSX.write(wb,{bookType:'xlsx',type:'array'})],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='كشف التجهيز والاستلام '+(R.day||'كل الأيام')+'.xlsx';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
