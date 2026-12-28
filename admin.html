@@ -111,6 +111,8 @@ header p{margin:0;font-size:13px;opacity:.8}
 .ltl li.own .lbody{border-style:dashed;border-inline-start-style:solid}
 .lsub{font-size:13px;color:var(--mut);margin:2px 0}
 .lgap{margin:4px 0 6px;padding-right:2px;font-size:12px;font-weight:700;color:var(--mut)}
+.fprev{margin-top:12px;display:flex;justify-content:center}
+.flbl{width:100%;max-width:340px;height:auto;border:1px solid var(--line);border-radius:8px;background:#fff;box-shadow:0 2px 10px #0002}
 .fhist{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
 .fhist button{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:4px 12px;cursor:pointer;font-weight:700}
 </style>
@@ -905,7 +907,7 @@ function ourRet(o,q){
   const ev=[];
   if(m)ev.push({own:1,k:['','📄','#2f62d0','دخل كشف الرواجع'],m:'انرفع في كشف رواجع المهمة '+(m.task||'—')+(p&&p.type?' · النوع: '+p.type:''),by:'الأدمن',raw:m.day+' '+m.time});
   if(rr){const kk=rr.res==='غير مسجل'?'none':stat(rr);
-    ev.push({own:1,k:['','📥',XL[kk][2],(!p?'وصل المخزن (زايد)':'استلمه المخزن')+' — '+XL[kk][0]],m:'الفحص: '+XL[kk][0]+(rr.det&&rr.res!=='سليم'&&rr.res!=='غير مسجل'?' — '+rr.det:'')+((rr.photos||[]).length?' · 📷 '+rr.photos.length+' صورة':'')+(p&&lateOf(p)?' · ⏰ وصل بعد قفل المهمة':''),by:rr.emp||'موظف الرواجع',raw:rr.day+' '+rr.time});}
+    ev.push({own:1,k:['','📥',XL[kk][2],!p?'تم الاستلام في المخزن (زايد)':'تم الاستلام في المخزن'],m:'الفحص: '+XL[kk][0]+(rr.det&&rr.res!=='سليم'&&rr.res!=='غير مسجل'?' — '+rr.det:'')+((rr.photos||[]).length?' · 📷 '+rr.photos.length+' صورة':'')+(p&&lateOf(p)?' · ⏰ وصل بعد قفل المهمة':''),by:rr.emp||'موظف الرواجع',raw:rr.day+' '+rr.time});}
   if(m&&m.closed&&!rr)ev.push({own:1,k:['','🔒','#475467','انقفلت المهمة'],m:'انقفلت مهمة الرواجع '+(m.task||'—')+(rr?'':' والطرد ما وصلش — نواقص مُرحّلة'),by:'الأدمن',raw:m.closed});
   return {ev,code:(p||{}).code||rc,task:m?(m.task||'—'):'',mopen:m?!m.closed:false,mstate:m?mState(report(m.id),m):null,st,col,why,tag,type:p&&p.type};
 }
@@ -956,6 +958,15 @@ function logHtml(logs,own){
       </li>`}).join('')}</ol>
   </div>`;
 }
+// المدينة والمنطقة: من بوليصة النورس، وإلا من كشف الرواجع عندنا
+function geo(r){
+  let city='',area='';
+  try{if(r.html){const t=new DOMParser().parseFromString(r.html,'text/html').body.textContent.replace(/\s+/g,' ');
+    const c=t.match(/(?<!مسار\s?)المدينة\s*:\s*(.+?)\s*(?<!مسار\s?)المنطقة\s*:\s*(.*?)\s*(?:يمكن|لا يمكن|ممنوع|رقم|الملاحظات|محتوى|$)/);
+    if(c){city=c[1].trim();area=c[2].trim()}}}catch(e){}
+  if(!city&&r.ours){const p=P.find(x=>x.code===r.ours.code);if(p)city=p.city||''}
+  return {city,area};
+}
 function show(r){
   const o=r.order,c=String(o.code||'');
   $('fRes').innerHTML=`<div class="card">
@@ -965,6 +976,7 @@ function show(r){
     <div class="fgrid">
       <div><b>المتجر</b>${val(o.second_client)}</div>
       <div><b>هاتف الزبون</b>${tel(o.phone1)}${o.phone2?' · '+tel(o.phone2):''}</div>
+      <div><b>المدينة</b>${(()=>{const g=geo(r);return g.city?esc(g.city)+(g.area?' · <span class="t">'+esc(g.area)+'</span>':''):'—'})()}</div>
       <div><b>القيمة</b>${val(o.order_price)} د.ل</div>
       <div><b>المحصّل</b>${val(o.received_amount)} د.ل</div>
       <div><b>المندوب</b>${val(o.captain)} ${o.captain_number1&&o.captain_number1!=='لا يوجد'?'· '+tel(o.captain_number1):''}</div>
@@ -978,43 +990,96 @@ function show(r){
   ${logHtml(r.logs||[],r.ours&&r.ours.ev)}
   <div class="card">
     <h2 style="margin:0 0 4px">🧾 البوليصة</h2>
-    <p class="t" style="margin:0">${r.pdf?'هذي صفحة البوليصة الأصلية المحفوظة عندنا من ملف النورس.':'هذي البوليصة من منظومة النورس مباشرة.'}</p>
+    <p class="t" style="margin:0">ملصق 10×15 بنفس تنسيق المحطة: مقصوصة ومدوّرة ومكبّرة تعبّي الملصق. ${r.pdf?'(من صفحة البوليصة الأصلية المحفوظة عندنا)':'(من منظومة النورس مباشرة)'}</p>
     <div class="fact">
       <button class="fbtn ok" id="fShare">📤 إرسال البوليصة</button>
       <button class="fbtn" id="fDl">⬇ تحميل PDF</button>
       <button class="fbtn gh" id="fPrint">🖨 طباعة</button>
     </div>
-    ${r.pdf?'<iframe id="fWb" title="البوليصة"></iframe>':r.html?'<iframe id="fWb" title="البوليصة" sandbox="allow-same-origin allow-modals"></iframe>':'<p class="bad">البوليصة ما وصلتش من النورس.</p>'}
+    ${r.pdf||r.html?`<div id="fPrev" class="fprev"><p class="t">جاري تجهيز الملصق…</p></div>
+    <details style="margin-top:10px"><summary style="cursor:pointer;font-weight:700">عرض البوليصة الأصلية كما في النورس</summary>${r.pdf?'<iframe id="fWb" title="البوليصة"></iframe>':'<iframe id="fWb" title="البوليصة" sandbox="allow-same-origin"></iframe>'}</details>`:'<p class="bad">البوليصة ما وصلتش من النورس.</p>'}
   </div>`;
   const fr=$('fWb');
   if(fr){ if(r.pdf){fr.src=URL.createObjectURL(new Blob([b64u(r.pdf)],{type:'application/pdf'}))} else fr.srcdoc=r.html; }
-  $('fShare').onclick=()=>out('share');$('fDl').onclick=()=>out('dl');$('fPrint').onclick=()=>{try{fr.contentWindow.focus();fr.contentWindow.print()}catch(e){fSay('الطباعة ما اشتغلتش هنا، استعمل «تحميل PDF»',1)}};
+  if(r.pdf||r.html)preview();
+  $('fShare').onclick=()=>out('share');$('fDl').onclick=()=>out('dl');$('fPrint').onclick=()=>out('print');
 }
 const b64u=b=>{const s=atob(b),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u};
-// PDF: الصفحة المحفوظة كما هي، وإلا نحوّل بوليصة النورس لصفحة 10×15
-async function pdfBlob(){
-  if(FC.pdf)return new Blob([b64u(FC.pdf)],{type:'application/pdf'});
-  if(!window.html2canvas||!window.jspdf)throw new Error('lib');
+// ===== البوليصة بتنسيق المحطة: نقص حدود البوليصة، ندوّرها 90°، ونكبّرها على ملصق 10×15 بهامش 2.5 مم =====
+function findBox(ctx,w,h){
+  const d=ctx.getImageData(0,0,w,h).data,rowInk=new Array(h).fill(0);
+  for(let y=0;y<h;y++){let n=0;for(let x=0;x<w;x++){const i=(y*w+x)*4;if(d[i]<200||d[i+1]<200||d[i+2]<200)n++}rowInk[y]=n}
+  const gap=Math.max(6,Math.round(h*.012)),blocks=[];let s0=-1,last=-1;
+  for(let y=0;y<h;y++){if(rowInk[y]>0){if(s0<0)s0=y;last=y}else if(s0>=0&&y-last>gap){blocks.push([s0,last]);s0=-1}}
+  if(s0>=0)blocks.push([s0,last]);
+  let best=null,bs=0;for(const [a,b] of blocks){let ink=0;for(let y=a;y<=b;y++)ink+=rowInk[y];const sc=(b-a+1)*Math.sqrt(ink);if(b-a+1>h*.04&&sc>bs){bs=sc;best=[a,b]}}
+  if(!best)return null;
+  let x0=w,x1=0;for(let y=best[0];y<=best[1];y++)for(let x=0;x<w;x++){const i=(y*w+x)*4;if(d[i]<200||d[i+1]<200||d[i+2]<200){if(x<x0)x0=x;if(x>x1)x1=x}}
+  const pd=Math.round(w*.012);return {x0:Math.max(0,x0-pd),y0:Math.max(0,best[0]-pd),x1:Math.min(w,x1+pd),y1:Math.min(h,best[1]+pd)};
+}
+async function htmlCanvas(){
+  if(!window.html2canvas)throw new Error('lib');
   const box=document.createElement('iframe');box.setAttribute('sandbox','allow-same-origin');box.style.cssText='position:fixed;left:-9999px;top:0;width:560px;height:900px;border:0;background:#fff';
   document.body.appendChild(box);
   try{
     box.srcdoc=FC.html;await new Promise(res=>{box.onload=res;setTimeout(res,6000)});
     const d=box.contentDocument;try{await d.fonts.ready}catch(e){}
     const el=d.querySelector('.invoice-preview-card')||d.body;
-    let cv;
-    try{cv=await html2canvas(el,{scale:3,useCORS:true,backgroundColor:'#fff',logging:false});cv.toDataURL()}
-    catch(e){d.querySelectorAll('img').forEach(i=>{if(!/^data:/.test(i.src))i.remove()});cv=await html2canvas(el,{scale:3,backgroundColor:'#fff',logging:false})}
-    const W=100,H=150,{jsPDF}=window.jspdf,doc=new jsPDF({unit:'mm',format:[W,H]});
-    const m=3,iw=W-2*m,ih=cv.height*iw/cv.width,fit=Math.min(1,(H-2*m)/ih);
-    doc.addImage(cv.toDataURL('image/jpeg',.95),'JPEG',m+(iw-iw*fit)/2,m,iw*fit,ih*fit);
-    return doc.output('blob');
+    try{const cv=await html2canvas(el,{scale:3,useCORS:true,backgroundColor:'#fff',logging:false});cv.toDataURL();return cv}
+    catch(e){d.querySelectorAll('img').forEach(i=>{if(!/^data:/.test(i.src))i.remove()});return await html2canvas(el,{scale:3,backgroundColor:'#fff',logging:false})}
   }finally{box.remove()}
 }
+async function pdfBlob(){
+  if(FC._lbl)return FC._lbl;
+  if(!window.PDFLib)throw new Error('lib');
+  const {PDFDocument,degrees}=PDFLib,MM=72/25.4,PW=100*MM,PH=150*MM,MG=2.5*MM;
+  const out=await PDFDocument.create();let draw,w,h;
+  if(FC.pdf&&window.pdfjsLib){
+    const bytes=b64u(FC.pdf),src=await pdfjsLib.getDocument({data:bytes.slice()}).promise,pg=await src.getPage(1);
+    const sc=1.5,vp=pg.getViewport({scale:sc}),cv=document.createElement('canvas');cv.width=Math.ceil(vp.width);cv.height=Math.ceil(vp.height);
+    const ctx=cv.getContext('2d',{willReadFrequently:true});ctx.fillStyle='#fff';ctx.fillRect(0,0,cv.width,cv.height);await pg.render({canvasContext:ctx,viewport:vp}).promise;
+    const b=findBox(ctx,cv.width,cv.height)||{x0:0,y0:0,x1:cv.width,y1:cv.height};
+    const [vx0,,,vy1]=pg.view,left=vx0+b.x0/sc,right=vx0+b.x1/sc,top=vy1-b.y0/sc,bottom=vy1-b.y1/sc;
+    const lib=await PDFDocument.load(bytes),emb=await out.embedPage(lib.getPages()[0],{left,bottom,right,top});
+    w=right-left;h=top-bottom;draw=(page,o)=>page.drawPage(emb,o);
+  }else{
+    const cv=await htmlCanvas(),ctx=cv.getContext('2d',{willReadFrequently:true});
+    const b=findBox(ctx,cv.width,cv.height)||{x0:0,y0:0,x1:cv.width,y1:cv.height};
+    const c2=document.createElement('canvas');c2.width=b.x1-b.x0;c2.height=b.y1-b.y0;const g=c2.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c2.width,c2.height);g.drawImage(cv,b.x0,b.y0,c2.width,c2.height,0,0,c2.width,c2.height);
+    const img=await out.embedJpg(await (await fetch(c2.toDataURL('image/jpeg',.95))).arrayBuffer());
+    w=c2.width;h=c2.height;draw=(page,o)=>page.drawImage(img,o);
+  }
+  // نفس إعداد المحطة (الوضع المدوّر): تعبّي الملصق كامل
+  // البوليصة العرضية (زي ملف النورس) تتدوّر 90°، والطولية تقعد واقفة — في الحالتين تتكبّر لأقصى حد
+  const page=out.addPage([PW,PH]),aw=PW-2*MG,ah=PH-2*MG,kr=Math.min(aw/h,ah/w),ku=Math.min(aw/w,ah/h);
+  if(kr>ku){const sw=w*kr,sh=h*kr,X=(PW-sh)/2,Y=(PH-sw)/2;draw(page,{x:X+sh,y:Y,width:sw,height:sh,rotate:degrees(90)})}
+  else{const sw=w*ku,sh=h*ku;draw(page,{x:(PW-sw)/2,y:PH-MG-sh,width:sw,height:sh})}
+  FC._lbl=new Blob([await out.save()],{type:'application/pdf'});
+  return FC._lbl;
+}
+// معاينة الملصق كما حيطبع
+async function preview(){
+  const el=$('fPrev');if(!el)return;
+  try{
+    const blob=await pdfBlob();if(!$('fPrev'))return;
+    if(window.pdfjsLib){
+      const doc=await pdfjsLib.getDocument({data:new Uint8Array(await blob.arrayBuffer())}).promise,pg=await doc.getPage(1),vp=pg.getViewport({scale:2.2});
+      const cv=document.createElement('canvas');cv.width=vp.width;cv.height=vp.height;await pg.render({canvasContext:cv.getContext('2d'),viewport:vp}).promise;
+      el.innerHTML='';cv.className='flbl';cv.setAttribute('aria-label','معاينة ملصق البوليصة 10×15');el.appendChild(cv);
+    }else el.innerHTML='<p class="t">الملصق جاهز، استعمل الأزرار فوق.</p>';
+  }catch(e){el.innerHTML='<p class="bad">ما قدرناش نجهّز الملصق، جرّب «طباعة» من النسخة الأصلية تحت.</p>'}
+}
 async function out(how){
-  const btn=$(how==='share'?'fShare':'fDl'),old=btn.textContent;btn.disabled=true;btn.textContent='جاري التجهيز…';
+  const btn=$(how==='share'?'fShare':how==='print'?'fPrint':'fDl'),old=btn.textContent;btn.disabled=true;btn.textContent='جاري التجهيز…';
   try{
     const name='بوليصة '+String(FC.order.code)+'.pdf';
     const blob=await pdfBlob();const file=new File([blob],name,{type:'application/pdf'});
+    if(how==='print'){
+      const u=URL.createObjectURL(blob),pf=document.createElement('iframe');pf.style.cssText='position:fixed;right:0;bottom:0;width:1px;height:1px;border:0;opacity:0';pf.src=u;document.body.appendChild(pf);
+      await new Promise(res=>{pf.onload=res;setTimeout(res,4000)});
+      try{pf.contentWindow.focus();pf.contentWindow.print()}catch(e){window.open(u,'_blank')}
+      setTimeout(()=>{pf.remove();URL.revokeObjectURL(u)},60000);return;
+    }
     if(how==='share'&&navigator.canShare&&navigator.canShare({files:[file]})){
       try{await navigator.share({files:[file],title:name});fSay('')}catch(e){if(e.name!=='AbortError')fSay('الإرسال ما كملش، جرّب «تحميل PDF»',1)}
     }else{
