@@ -287,11 +287,24 @@ function findBox(ctx, w, h) {
 }
 
 // يقرا «محتوى الطلب» من نص الصفحة
+// أسماء الأصناف المعروفة: ملفات النورس الجديدة أحياناً تبدّل حروف متشابهة (ن↔ت، ف↔ق...) فنقارنوا
+// بهيكل الكلمة بدون نقاط ونرجّعوا الاسم الصحيح، باش الترتيب والكشف ما يتفرقوش
+const KNOWN = ['دهان', 'العسل الملكي الروسي', 'عسل التسمين الروسي Muscle Gainer', 'المختوم الفلسطيني', 'عسل السلطان', 'حبوب لقاح', 'تسمين نسائي', 'حبوب إضافية'];
+const skel = t => t.normalize('NFKC').replace(/[\u064B-\u0652\u0640\s]/g, '').replace(/[بتثنيى]/g, 'ٮ').replace(/[فق]/g, 'ق').replace(/[جحخ]/g, 'ح').replace(/[دذ]/g, 'د').replace(/[رز]/g, 'ر').replace(/[سش]/g, 'س').replace(/[صض]/g, 'ص').replace(/[طظ]/g, 'ط').replace(/[عغ]/g, 'ع').replace(/[هة]/g, 'ه').replace(/[أإآا]/g, 'ا').toLowerCase();
+const KSK = new Map(KNOWN.map(k => [skel(k), k]));
+const canon = n => KSK.get(skel(n)) || n;
 async function productOf(pg) {
   const tc = await pg.getTextContent();
   const rows = new Map();
-  for (const it of tc.items) {
-    if (!it.str || !it.str.trim()) continue;
+  // ملفات النورس الجديدة (من آخر ديسمبر) تكتب العربي حرف حرف بالترتيب المرئي، والقطع اللي فيها أكثر
+  // من حرف مكتوبة بالمقلوب (مثلاً «هللا» بدل «الله»): نعرفوها من كثرة القطع اللي فيها حرف واحد ونقلبوها
+  const AR = /[\u0600-\u06FF\uFB50-\uFDFF\uFE70-\uFEFF]/;
+  const arIt = tc.items.filter(it => it.str && AR.test(it.str));
+  const glyphMode = arIt.length > 20 && arIt.filter(it => it.str.trim().length === 1).length / arIt.length > 0.6;
+  const vis = t => (t.match(/[0-9A-Za-z.]+|[^0-9A-Za-z.]/g) || []).reverse().join('');
+  for (const it0 of tc.items) {
+    if (!it0.str || !it0.str.trim()) continue;
+    const it = glyphMode && it0.str.length > 1 && AR.test(it0.str) ? { ...it0, str: vis(it0.str) } : it0;
     // بعض ملفات النورس النص فيها ملفوف 90 درجة: نرجّعه لاتجاه القراءة قبل التجميع
     const [ta, tb, , , tx, ty] = it.transform;
     const th = Math.atan2(tb, ta), cs = Math.cos(th), sn = Math.sin(th);
@@ -316,9 +329,9 @@ async function productOf(pg) {
     if (cur) segsAll.push(cur);
   }
   for (const sg of segsAll) sg.t = sg.t.normalize('NFKC').replace(/\s+/g, ' ');
-  const hit = segsAll.find(sg => /محتو[ىي]\s*الطلب/.test(sg.t));
+  const hit = segsAll.find(sg => /محتو[ىي]\s*(?:عل[ىي]\s*)?(?:الطلب|المنتج|الطرد)/.test(sg.t));
   if (!hit) return { key: 'بدون صنف', items: [] };
-  let v = hit.t.replace(/.*محتو[ىي]\s*الطلب\s*[:：]?/, '');
+  let v = hit.t.replace(/.*محتو[ىي]\s*(?:عل[ىي]\s*)?(?:الطلب|المنتج|الطرد)\s*[:：]?/, '');
   // السطور اللي تكمّل تحت نفس العمود
   let y = hit.y;
   for (let k = 0; k < 3; k++) {
@@ -326,14 +339,14 @@ async function productOf(pg) {
     if (!nx || /[:：]/.test(nx.t)) break;
     v += nx.t; y = nx.y;
   }
-  const fix = t => t.normalize('NFKC').replace(/التسمني/g, 'التسمين').replace(/يىن/g, 'يني').replace(/الملكى/g, 'الملكي').replace(/الرويس/g, 'الروسي').replace(/\s+/g, ' ').trim();
+  const fix = t => t.normalize('NFKC').replace(/ى(?=\s|$)/g, 'ي').replace(/التسمني/g, 'التسمين').replace(/يىن/g, 'يني').replace(/الملكى/g, 'الملكي').replace(/الرويس/g, 'الروسي').replace(/\s+/g, ' ').trim();
   const items = [];
   for (const m of v.matchAll(/([^×]+?)\s*×\s*([0-9٠-٩]+)/g)) {
-    const name = fix(m[1].replace(/[:：]/g, ''));
+    const name = canon(fix(m[1].replace(/[:：]/g, '')));
     const qty = parseInt(m[2].replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)), 10) || 1;
     if (name) items.push({ name, qty });
   }
-  if (!items.length) { const n = fix(v.replace(/[0-9٠-٩:：×]/g, '')); if (n) items.push({ name: n, qty: 1 }); }
+  if (!items.length) { const n = canon(fix(v.replace(/[0-9٠-٩:：×]/g, ''))); if (n) items.push({ name: n, qty: 1 }); }
   if (!items.length) return { key: 'بدون صنف', items: [] };
   const names = [...new Set(items.map(i => i.name))].sort((a, b) => (/لقاح/.test(a) - /لقاح/.test(b)) || a.localeCompare(b, 'ar'));
   return { key: names.join(' + '), items };
