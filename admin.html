@@ -131,9 +131,9 @@ header p{margin:0;font-size:13px;opacity:.8}
 </style>
 <div class="card">
   <h2 style="margin:0 0 4px">🔎 بحث بوليصة في النورس</h2>
-  <p class="t" style="margin:0 0 10px">اكتب كود الطلب أو الباركود، أو صوّر البوليصة. تطلعلك حالتها والبوليصة جاهزة للإرسال.</p>
+  <p class="t" style="margin:0 0 10px">اكتب كود الطلب أو الباركود أو رقم هاتف الزبون، أو صوّر البوليصة. تطلعلك حالتها والبوليصة جاهزة للإرسال.</p>
   <div id="fBar">
-    <input id="fIn" inputmode="text" autocomplete="off" placeholder="مثال: 5171045" aria-label="كود الطلب">
+    <input id="fIn" inputmode="text" autocomplete="off" placeholder="كود البوليصة أو رقم الهاتف" aria-label="كود الطلب أو رقم هاتف الزبون">
     <button class="fbtn red" id="fGo">بحث</button>
     <label class="fbtn" style="display:inline-flex;align-items:center">📷 صوّر<input type="file" accept="image/*" capture="environment" id="fCam" hidden></label>
   </div>
@@ -1084,11 +1084,19 @@ const val=v=>v==null||v===''||v==='لا يوجد'?'—':esc(v);
 // كاش نتائج البحث: الضغطة الثانية على نفس الكود تفتح فوراً، والطلب يبدا من لحظة لمس زر «تتبع»
 const FCACHE=new Map(),FTTL=3*60*1000;
 const fKey=q=>String(q||'').trim().replace(/\s+/g,'').toUpperCase();
+// رقم هاتف ليبي (09xxxxxxxx / 2189xxxxxxxx) — مش كود بوليصة (الكود 7 أرقام)
+const k9=v=>String(v||'').replace(/\D/g,'').slice(-9);
+const isPh=q=>/^(00218|218|0)?9\d{8}$/.test(String(q||'').replace(/[\s+\-]/g,''));
+function phHtml(q,list){
+  const st=m=>m.st?esc(m.st):(m.src==='رواجع'?'في كشف الرواجع':'—');
+  return `<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h2 style="margin:0">📞 طلبيات الرقم ${esc(q)}</h2><span class="fst">${list.length} طلبية</span></div>
+  ${list.length?`<div class="scroll" style="margin-top:10px"><table><thead><tr><th>كود البوليصة</th><th>الزبون</th><th>الحالة</th><th>التاريخ</th><th></th></tr></thead><tbody>${list.map(m=>`<tr><td><b>${esc(m.code)}</b><div class="mut" style="font-size:12px">${esc(m.src||'')}${m.city?' · '+esc(m.city):''}</div></td><td>${esc(m.name||'—')}</td><td>${st(m)}</td><td>${esc(String(m.day||'').slice(0,10)||'—')}</td><td><button class="cobtn" data-open="${esc(m.code)}" title="تتبع الشحنة" aria-label="تتبع الشحنة"><span class="trk" aria-hidden="true"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.6"/></svg></span><span class="trkt">تتبع</span></button></td></tr>`).join('')}</tbody></table></div>`:'<p class="mut">ما لقيناش ولا طلبية بالرقم هذا في الطلبيات المتابَعة ولا في الرواجع.</p>'}</div>`;
+}
 function fFetch(q,fresh){
   const k=fKey(q),c=FCACHE.get(k);
   if(c&&!fresh&&Date.now()-c.t<FTTL)return c.p;
   const e0={t:Date.now(),done:false};
-  e0.p=post({action:'nwFind',code:k,print:true}).then(r=>{if(!r||!r.ok)FCACHE.delete(k);else e0.done=true;return r},e=>{FCACHE.delete(k);throw e});
+  e0.p=post({action:'nwFind',code:k,print:true,phone:isPh(k)}).then(r=>{if(!r||!r.ok)FCACHE.delete(k);else e0.done=true;return r},e=>{FCACHE.delete(k);throw e});
   FCACHE.set(k,e0);if(FCACHE.size>40)FCACHE.delete(FCACHE.keys().next().value);
   return e0.p;
 }
@@ -1106,6 +1114,13 @@ async function find(){
     const [r]=await Promise.all([fFetch(q),needRet().catch(()=>{})]);
     if($('fIn').value.trim().replace(/\s+/g,'')!==q)return; // المستخدم بحث على كود ثاني
     if(!r.ok){$('fRes').innerHTML='';fSay(r.error==='pin'?'الرمز انتهى، ادخل من جديد':'ما قدرناش نبحث توا، حاول مرة ثانية',1);return}
+    if(isPh(q)&&(r.phone||!r.found)){
+      // نتايج الخادم + طرود الرواجع اللي عندنا محلياً بنفس الرقم
+      const list=(r.matches||[]).slice(),seen=new Set(list.map(m=>dig(m.code)));
+      if(r.found&&r.order&&!seen.has(dig(r.order.code))){list.push({code:r.order.code,name:r.order.receiver||'',st:r.order.status||'',src:'النورس'});seen.add(dig(r.order.code))}
+      P.filter(p=>p.phone&&k9(p.phone)===k9(q)&&!seen.has(dig(p.code))).forEach(p=>{seen.add(dig(p.code));list.push({code:p.code,name:p.name,city:p.city,day:p.date,src:'رواجع'})});
+      fSay('');$('fRes').innerHTML=phHtml(q,list);return;
+    }
     if(!r.found){fSay('الكود '+q+' مش موجود في حسابك في النورس',1);$('fRes').innerHTML='';try{const x=ourRet({},q);if(x)$('fRes').innerHTML='<div class="card">'+retHtml(x)+'</div>'+logHtml([],x.ev)}catch(e){};return}
     r.ours=ourRet(r.order,q);
     FC=r;pushHist(String(r.order.code||q));fSay('');show(r);
@@ -1321,6 +1336,7 @@ async function out(how){
   finally{btn.disabled=false;btn.textContent=old}
 }
 $('fGo').onclick=find;
+$('fRes').addEventListener('click',e=>{const o=e.target.closest('[data-open]');if(o){window.NHFind(o.dataset.open);return}});
 $('fRes').addEventListener('click',e=>{const b=e.target.closest('.lbang');if(!b)return;const box=b.closest('.lbody').querySelector('.liss');if(!box)return;box.hidden=!box.hidden;b.setAttribute('aria-expanded',String(!box.hidden));box.style.setProperty('--c',getComputedStyle(b).getPropertyValue('--c'))});
 window.NHFind=c=>{aTab('find');$('fIn').value=c;find()};
 // يبدا الجلب من أول لمسة على زر «تتبع» قبل ما تكمل الضغطة
