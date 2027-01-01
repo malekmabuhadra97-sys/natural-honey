@@ -1087,16 +1087,17 @@ const fKey=q=>String(q||'').trim().replace(/\s+/g,'').toUpperCase();
 // رقم هاتف ليبي (09xxxxxxxx / 2189xxxxxxxx) — مش كود بوليصة (الكود 7 أرقام)
 const k9=v=>String(v||'').replace(/\D/g,'').slice(-9);
 const isPh=q=>/^(00218|218|0)?9\d{8}$/.test(String(q||'').replace(/[\s+\-]/g,''));
+let r_phoneOld=false;
 function phHtml(q,list){
   const st=m=>m.st?esc(m.st):(m.src==='رواجع'?'في كشف الرواجع':'—');
   return `<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h2 style="margin:0">📞 طلبيات الرقم ${esc(q)}</h2><span class="fst">${list.length} طلبية</span></div>
-  ${list.length?`<div class="scroll" style="margin-top:10px"><table><thead><tr><th>كود البوليصة</th><th>الزبون</th><th>الحالة</th><th>التاريخ</th><th></th></tr></thead><tbody>${list.map(m=>`<tr><td><b>${esc(m.code)}</b><div class="mut" style="font-size:12px">${esc(m.src||'')}${m.city?' · '+esc(m.city):''}</div></td><td>${esc(m.name||'—')}</td><td>${st(m)}</td><td>${esc(String(m.day||'').slice(0,10)||'—')}</td><td><button class="cobtn" data-open="${esc(m.code)}" title="تتبع الشحنة" aria-label="تتبع الشحنة"><span class="trk" aria-hidden="true"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.6"/></svg></span><span class="trkt">تتبع</span></button></td></tr>`).join('')}</tbody></table></div>`:'<p class="mut">ما لقيناش ولا طلبية بالرقم هذا في الطلبيات المتابَعة ولا في الرواجع.</p>'}</div>`;
+  ${list.length?`<div class="scroll" style="margin-top:10px"><table><thead><tr><th>كود البوليصة</th><th>الزبون</th><th>الحالة</th><th>التاريخ</th><th></th></tr></thead><tbody>${list.map(m=>`<tr><td><b>${esc(m.code)}</b><div class="mut" style="font-size:12px">${esc(m.src||'')}${m.city?' · '+esc(m.city):''}</div></td><td>${esc(m.name||'—')}</td><td>${st(m)}</td><td>${esc(String(m.day||'').slice(0,10)||'—')}</td><td><button class="cobtn" data-open="${esc(m.code)}" title="تتبع الشحنة" aria-label="تتبع الشحنة"><span class="trk" aria-hidden="true"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.6"/></svg></span><span class="trkt">تتبع</span></button></td></tr>`).join('')}</tbody></table></div>`:'<p class="mut">ما لقيناش ولا طلبية بالرقم هذا في الطلبيات المتابَعة ولا في الرواجع.</p>'}${r_phoneOld?'<p class="mut" style="font-size:13px;margin-top:8px">ملاحظة: البحث في طلبيات التجهيز يشتغل بعد تحديث الخادم — حالياً يبحث في الرواجع بس.</p>':''}</div>`;
 }
 function fFetch(q,fresh){
   const k=fKey(q),c=FCACHE.get(k);
   if(c&&!fresh&&Date.now()-c.t<FTTL)return c.p;
   const e0={t:Date.now(),done:false};
-  e0.p=post({action:'nwFind',code:k,print:true,phone:isPh(k)}).then(r=>{if(!r||!r.ok)FCACHE.delete(k);else e0.done=true;return r},e=>{FCACHE.delete(k);throw e});
+  e0.p=post({action:'nwFind',code:isPh(k)?'0'+k9(k):k,print:true,phone:isPh(k)}).then(r=>{if(!r||!r.ok)FCACHE.delete(k);else e0.done=true;return r},e=>{FCACHE.delete(k);throw e});
   FCACHE.set(k,e0);if(FCACHE.size>40)FCACHE.delete(FCACHE.keys().next().value);
   return e0.p;
 }
@@ -1119,7 +1120,7 @@ async function find(){
       const list=(r.matches||[]).slice(),seen=new Set(list.map(m=>dig(m.code)));
       if(r.found&&r.order&&!seen.has(dig(r.order.code))){list.push({code:r.order.code,name:r.order.receiver||'',st:r.order.status||'',src:'النورس'});seen.add(dig(r.order.code))}
       P.filter(p=>p.phone&&k9(p.phone)===k9(q)&&!seen.has(dig(p.code))).forEach(p=>{seen.add(dig(p.code));list.push({code:p.code,name:p.name,city:p.city,day:p.date,src:'رواجع'})});
-      fSay('');$('fRes').innerHTML=phHtml(q,list);return;
+      r_phoneOld=!r.phone;fSay('');$('fRes').innerHTML=phHtml(q,list);return;
     }
     if(!r.found){fSay('الكود '+q+' مش موجود في حسابك في النورس',1);$('fRes').innerHTML='';try{const x=ourRet({},q);if(x)$('fRes').innerHTML='<div class="card">'+retHtml(x)+'</div>'+logHtml([],x.ev)}catch(e){};return}
     r.ours=ourRet(r.order,q);
