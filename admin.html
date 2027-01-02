@@ -48,6 +48,7 @@ header p{margin:0;font-size:13px;opacity:.8}
 .aseg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:5px;margin-bottom:14px}
 .aseg button{min-height:52px;border:0;border-radius:10px;background:transparent;color:var(--mut);font:800 17px Tajawal,system-ui,sans-serif;cursor:pointer}
 .aseg button[aria-selected=true]{background:var(--red);color:#fff}
+.aseg #aTStat{grid-column:1/-1}
 @media(max-width:600px){.aseg{grid-template-columns:1fr 1fr}.aseg button{font-size:15px;min-height:50px;padding:0 4px;line-height:1.2}}
 .aseg button:focus-visible{outline:3px solid var(--navy);outline-offset:2px}
 </style>
@@ -56,6 +57,53 @@ header p{margin:0;font-size:13px;opacity:.8}
   <button role="tab" id="aTNew" aria-selected="true" aria-controls="aNew">📦 تجهيز الطلبيات</button>
   <button role="tab" id="aTRet" aria-selected="false" aria-controls="aRet">↩ الرواجع</button>
   <button role="tab" id="aTFind" aria-selected="false" aria-controls="aFind">🔎 بحث بوليصة</button>
+  <button role="tab" id="aTStat" aria-selected="false" aria-controls="aStat">📊 الإحصائيات</button>
+</div>
+<div id="aStat" role="tabpanel" hidden>
+<style>
+#aStat .sbar{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+#aStat .sbar button{border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:7px 14px;font-weight:800;cursor:pointer;font:inherit;font-weight:800}
+#aStat .sbar button[aria-pressed=true]{background:var(--navy,#13254a);border-color:var(--navy,#13254a);color:#fff}
+#aStat .sbar input{border:2px solid var(--line);border-radius:10px;padding:6px 8px;font:inherit;background:var(--card);color:var(--ink)}
+#aStat .skp{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:10px;margin-top:12px}
+#aStat .skp button{all:unset;box-sizing:border-box;cursor:pointer;border-radius:14px;padding:14px 12px;color:#fff;background:var(--c);box-shadow:0 3px 0 rgba(0,0,0,.18);text-align:center}
+#aStat .skp button:focus-visible{outline:3px solid #ffbf47;outline-offset:2px}
+#aStat .skp b{display:block;font-size:30px;line-height:1.1}#aStat .skp span{font-weight:800;font-size:14px}#aStat .skp small{display:block;opacity:.9;font-weight:700;margin-top:2px}
+#aStat .srate{margin-top:12px;padding:12px 14px;border-radius:12px;background:var(--bg);font-weight:700;line-height:1.7}
+#aStat .sbarx{display:flex;height:12px;border-radius:6px;overflow:hidden;background:var(--line);min-width:90px}
+#aStat .sbarx i{display:block;height:100%}
+#aStat table td.n{cursor:pointer;font-weight:800;text-align:center}#aStat table td.n:hover{text-decoration:underline}
+#aStat table td.z{color:var(--mut);text-align:center}
+#aStat .slist{margin-top:12px;border:2px solid var(--lc,#13254a);border-radius:14px;overflow:hidden}
+#aStat .slist .lh{background:var(--lc,#13254a);color:#fff;padding:10px 14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+#aStat .slist .lh h3{margin:0;flex:1;font-size:18px}
+#aStat .lgd{display:flex;gap:12px;flex-wrap:wrap;font-size:13px;font-weight:700;margin-top:8px}#aStat .lgd i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-inline-end:4px;vertical-align:-1px}
+</style>
+<div class="card">
+  <h2 style="margin:0 0 6px">📊 إحصائيات الطلبيات المسلّمة والرواجع</h2>
+  <p class="t" style="margin:0 0 10px">كل طلبية تصوّرت عندنا وحالتها في النورس، مجمّعة حسب الصنف. تتحدث مع الفحص التلقائي كل نص ساعة.</p>
+  <div class="sbar" id="sPer">
+    <button type="button" data-p="all" aria-pressed="true">كل الأيام</button>
+    <button type="button" data-p="7" aria-pressed="false">آخر 7 أيام</button>
+    <button type="button" data-p="30" aria-pressed="false">آخر 30 يوم</button>
+    <button type="button" data-p="m" aria-pressed="false">هذا الشهر</button>
+    <span style="display:inline-flex;gap:6px;align-items:center">من <input type="date" id="sFrom" aria-label="من تاريخ"> لين <input type="date" id="sTo" aria-label="لين تاريخ"></span>
+  </div>
+  <div id="sKp" class="skp"></div>
+  <div id="sRate" class="srate"></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+    <button type="button" class="btn" id="sPdf">🖨 طباعة PDF</button>
+    <button type="button" class="btn" id="sXls">Excel ⬇</button>
+    <span id="sMsg" class="t" role="status"></span>
+  </div>
+</div>
+<div class="card">
+  <h2 style="margin:0 0 4px">حسب الصنف</h2>
+  <div class="lgd" aria-hidden="true"><span><i style="background:#1a8f4c"></i>مسلّم</span><span><i style="background:#d71920"></i>راجع</span><span><i style="background:#2f62d0"></i>جاري التوصيل</span><span><i style="background:#98a2b3"></i>لم تخرج</span></div>
+  <div class="scroll" style="margin-top:8px"><table id="sTbl"></table></div>
+  <p class="t" id="sNote" style="margin:8px 0 0"></p>
+  <div id="sList"></div>
+</div>
 </div>
 <div id="aFind" role="tabpanel" hidden>
 <style>
@@ -417,6 +465,7 @@ const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const isCode=c=>!!c&&c.length<=40&&!/^[a-z][a-z0-9+.-]*:/i.test(c)&&!/\s/.test(c);
 let PIN='';try{PIN=localStorage.getItem('nh-admin-pin')||''}catch(e){}
 let D=null,tab='left',pend=null;
+window.NHGetD=()=>D; // للإحصائيات
 $('day').value=today();
 if(window.pdfjsLib)pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 
@@ -463,6 +512,7 @@ function coGaps(V){
   return {noScan,delDone,delPend};
 }
 function show(){
+  try{if(window.NHStat&&!document.getElementById('aStat').hidden)setTimeout(window.NHStat.render,0)}catch(e){}
   const V=view();
   $('kTot').textContent=V.total;$('kDone').textContent=V.done.length;$('kLeft').textContent=V.pending.length;$('kExtra').textContent=V.extra.length;
   $('kBar').style.width=V.total?V.done.length/V.total*100+'%':'0';
@@ -1067,9 +1117,9 @@ $('rDay').addEventListener('change',()=>{RALL=false;renderAll()});
 $('rPrevD').onclick=()=>rShift(-1);$('rNextD').onclick=()=>rShift(1);$('rToday').onclick=()=>rSet(today());
 $('rAllD').onclick=()=>{RALL=!RALL;renderAll()};
 $('rDayRep').onclick=()=>{sel='day:'+rd();renderMan();renderRep();$('rRepCard').scrollIntoView({behavior:'smooth',block:'start'})};
-const aTab=t=>{$('aTSt').setAttribute('aria-selected',t==='st');$('aTNew').setAttribute('aria-selected',t==='new');$('aTRet').setAttribute('aria-selected',t==='ret');$('aTFind').setAttribute('aria-selected',t==='find');$('aSt').hidden=t!=='st';$('aNew').hidden=t!=='new';$('aRet').hidden=t!=='ret';$('aFind').hidden=t!=='find';if(t==='find')setTimeout(()=>$('fIn').focus(),50);try{localStorage.setItem('nh-admin-tab',t)}catch(e){};if(t==='ret')load();if(t==='st'&&!$('stFrame').src)$('stFrame').src='station.html'};
-$('aTSt').onclick=()=>aTab('st');$('aTNew').onclick=()=>aTab('new');$('aTRet').onclick=()=>aTab('ret');$('aTFind').onclick=()=>aTab('find');
-try{const t=localStorage.getItem('nh-admin-tab');if(t==='ret'||t==='st'||t==='find')aTab(t)}catch(e){}
+const aTab=t=>{$('aTSt').setAttribute('aria-selected',t==='st');$('aTNew').setAttribute('aria-selected',t==='new');$('aTRet').setAttribute('aria-selected',t==='ret');$('aTFind').setAttribute('aria-selected',t==='find');$('aTStat').setAttribute('aria-selected',t==='stat');$('aStat').hidden=t!=='stat';if(t==='stat'&&window.NHStat)NHStat.render();$('aSt').hidden=t!=='st';$('aNew').hidden=t!=='new';$('aRet').hidden=t!=='ret';$('aFind').hidden=t!=='find';if(t==='find')setTimeout(()=>$('fIn').focus(),50);try{localStorage.setItem('nh-admin-tab',t)}catch(e){};if(t==='ret')load();if(t==='st'&&!$('stFrame').src)$('stFrame').src='station.html'};
+$('aTSt').onclick=()=>aTab('st');$('aTNew').onclick=()=>aTab('new');$('aTRet').onclick=()=>aTab('ret');$('aTFind').onclick=()=>aTab('find');$('aTStat').onclick=()=>aTab('stat');
+try{const t=localStorage.getItem('nh-admin-tab');if(t==='ret'||t==='st'||t==='find'||t==='stat')aTab(t)}catch(e){}
 
 /* ===== بحث بوليصة في النورس (قراءة فقط — المفتاح في الخادم) ===== */
 {
@@ -1611,6 +1661,97 @@ setInterval(()=>{if(pin()&&!document.hidden&&!pend)load()},60000);
 const kick=()=>{if(pin()&&first){first=false;load()}};kick();setTimeout(kick,1500);
 document.getElementById('refBtn').addEventListener('click',load);
 }
+</script>
+<script>
+/* ===== 📊 الإحصائيات: حالة كل طلبية متصورة في النورس، حسب الصنف ===== */
+window.NHStat=(()=>{
+  const $=id=>document.getElementById(id);
+  const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+  const B={del:['مسلّم','#1a8f4c'],ret:['راجع','#d71920'],way:['جاري التوصيل','#2f62d0'],wait:['لم تخرج','#98a2b3'],can:['ملغاة','#475467'],unk:['بدون حالة','#667085']};
+  const ORD=['del','ret','way','wait','can','unk'];
+  const buck=st=>{st=String(st||'');
+    if(!st||/ما لقاها/.test(st))return 'unk';
+    if(/محذوف|ملغ/.test(st))return 'can';
+    if(/مرتجع|راجع/.test(st))return 'ret';
+    if(/تم التسليم|تم التسوية/.test(st))return 'del';
+    if(/محفوظة/.test(st))return 'wait';
+    return 'way';};
+  const norm=n=>String(n||'').normalize('NFKC').replace(/ى(?=\s|$)/g,'ي').replace(/\s+/g,' ').trim();
+  let per='all',SEL=null;
+  const d2=d=>{const x=new Date(d);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')};
+  function range(){const f=$('sFrom').value,t=$('sTo').value;if(f||t)return [f||'0000',t||'9999'];const now=new Date();
+    if(per==='7')return [d2(now-6*864e5),'9999'];if(per==='30')return [d2(now-29*864e5),'9999'];if(per==='m')return [d2(new Date(now.getFullYear(),now.getMonth(),1)),'9999'];return ['0000','9999']}
+  function data(){
+    const D=window.NHGetD&&window.NHGetD();
+    if(!D||!D.conf)return null;
+    const day={},src={};(D.pending||[]).forEach(p=>{day[p.code]=p.up;src[p.code]=p.file});(D.done||[]).forEach(p=>{day[p.code]=p.day||day[p.code];src[p.code]=p.file});
+    const [f,t]=range(),rows=[];
+    Object.entries(D.conf).forEach(([c,v])=>{const dy=String(day[c]||v[2]||v[3]||'').slice(0,10);if(dy&&(dy<f||dy>t))return;
+      const it=D.items&&D.items[c];rows.push({code:c,day:dy,st:v[0]||'',b:buck(v[0]),prod:it?norm(it[0]):'',qty:it?(Number(it[1])||1):0,ret:v[4]||''})});
+    const tot={n:rows.length};ORD.forEach(k=>tot[k]=rows.filter(r=>r.b===k).length);
+    const P={};rows.forEach(r=>{const k=r.prod||'— المحتوى ما انجابش بعد';const o=P[k]||(P[k]={name:k,n:0,q:0,rows:[]});o.n++;o.q+=r.qty;o[r.b]=(o[r.b]||0)+1;o['q_'+r.b]=(o['q_'+r.b]||0)+r.qty;o.rows.push(r)});
+    const prods=Object.values(P).sort((a,b)=>(a.name.startsWith('—'))-(b.name.startsWith('—'))||b.n-a.n);
+    return {rows,tot,prods,f,t};
+  }
+  const pct=(a,b)=>b?Math.round(a*100/b)+'%':'—';
+  function render(){
+    const X=data();if(!X){$('sKp').innerHTML='<p class="t">جاري التحميل…</p>';return}
+    const T=X.tot,fin=T.del+T.ret;
+    $('sKp').innerHTML=[['all','إجمالي الطلبيات',T.n,'#13254a','']].concat(ORD.filter(k=>(k!=='unk'&&k!=='can')||T[k]).map(k=>[k,B[k][0],T[k],B[k][1],pct(T[k],T.n)])).map(([k,l,n,c,p])=>`<button type="button" data-k="${k}" style="--c:${c}" aria-label="${l}: ${n}"><b>${n}</b><span>${l}</span>${p?`<small>${p}</small>`:''}</button>`).join('');
+    $('sRate').innerHTML=`✅ نسبة التسليم من الطلبيات اللي خلصت (مسلّمة أو راجعة): <b style="color:#1a8f4c;font-size:18px">${pct(T.del,fin)}</b> · ↩ نسبة الرجوع: <b style="color:#d71920;font-size:18px">${pct(T.ret,fin)}</b><br><span class="t">${fin} طلبية خلصت من ${T.n} · ${T.way} لسه في الطريق · ${T.wait} ما خرجتش.</span>`;
+    const th='<thead><tr><th>الصنف</th><th>الطلبيات</th><th>القطع</th><th>مسلّم</th><th>راجع</th><th>جاري التوصيل</th><th>لم تخرج</th><th>نسبة التسليم</th><th style="min-width:110px">التوزيع</th></tr></thead>';
+    const cell=(p,k)=>p[k]?`<td class="n" data-p="${esc(p.name)}" data-k="${k}" style="color:${B[k][1]}">${p[k]}${p['q_'+k]&&p['q_'+k]!==p[k]?`<div class="t" style="font-size:11px">${p['q_'+k]} قطعة</div>`:''}</td>`:'<td class="z">0</td>';
+    const bar=p=>`<div class="sbarx">${['del','ret','way','wait','can'].filter(k=>p[k]).map(k=>`<i style="width:${p[k]*100/p.n}%;background:${B[k][1]}" title="${B[k][0]} ${p[k]}"></i>`).join('')}</div>`;
+    $('sTbl').innerHTML=X.prods.length?th+'<tbody>'+X.prods.map(p=>`<tr><td style="font-weight:800">${esc(p.name)}</td><td class="n" data-p="${esc(p.name)}" data-k="all">${p.n}</td><td style="text-align:center">${p.q||'—'}</td>${cell(p,'del')}${cell(p,'ret')}${cell(p,'way')}${cell(p,'wait')}<td style="text-align:center;font-weight:800">${pct(p.del||0,(p.del||0)+(p.ret||0))}</td><td>${bar(p)}</td></tr>`).join('')+'</tbody>':'<tbody><tr><td>ما فيش طلبيات في الفترة هذي.</td></tr></tbody>';
+    const noP=X.rows.filter(r=>!r.prod).length;
+    $('sNote').textContent=(noP?noP+' طلبية محتواها لسه ما انجابش من النورس (يتكمل مع الفحص التلقائي). ':'')+'الأرقام حسب يوم التصوير. الطلبيات اللي خرجت قبل بداية التصوير (21-12-2026) مش محسوبة.';
+    if(SEL)list(SEL.p,SEL.k,true);
+  }
+  function list(p,k,keep){
+    const X=data();if(!X)return;SEL={p,k};
+    const rows=X.rows.filter(r=>(p==null||(r.prod||'— المحتوى ما انجابش بعد')===p)&&(k==='all'||r.b===k)).sort((a,b)=>b.day.localeCompare(a.day));
+    const c=k==='all'?'#13254a':B[k][1],ttl=(k==='all'?'كل الطلبيات':B[k][0])+(p!=null?' · '+p:'');
+    $('sList').innerHTML=`<div class="slist" style="--lc:${c}"><div class="lh"><h3>${esc(ttl)}</h3><span style="background:rgba(255,255,255,.2);border-radius:999px;padding:2px 12px;font-weight:900">${rows.length}</span><button type="button" class="btn" id="sLx" style="background:#fff;color:${c}">✕</button></div>
+      <div class="scroll" style="max-height:420px"><table><thead><tr><th>#</th><th>كود البوليصة</th><th>الصنف</th><th>القطع</th><th>حالة النورس</th><th>يوم التصوير</th><th></th></tr></thead><tbody>${rows.map((r,i)=>`<tr><td>${i+1}</td><td style="font-weight:800">${esc(r.code)}</td><td>${esc(r.prod||'—')}</td><td>${r.qty||'—'}</td><td style="color:${B[r.b][1]};font-weight:700">${esc(r.st||'—')}${r.ret&&r.b==='ret'?`<div class="t" style="font-size:11px">رجع ${esc(r.ret.slice(0,16))}</div>`:''}</td><td>${esc(r.day||'—')}</td><td><button class="cobtn" data-open="${esc(r.code)}" title="تتبع الشحنة" aria-label="تتبع الشحنة"><span class="trk" aria-hidden="true"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.6"/></svg></span><span class="trkt">تتبع</span></button></td></tr>`).join('')||'<tr><td colspan="7">ما فيش طلبيات</td></tr>'}</tbody></table></div></div>`;
+    if(!keep)$('sList').scrollIntoView({behavior:'smooth',block:'start'});
+  }
+  $('aStat').addEventListener('click',e=>{
+    const o=e.target.closest('[data-open]');if(o&&window.NHFind){window.NHFind(o.dataset.open);window.scrollTo({top:0,behavior:'smooth'});return}
+    if(e.target.closest('#sLx')){SEL=null;$('sList').innerHTML='';return}
+    const kp=e.target.closest('#sKp [data-k]');if(kp){list(null,kp.dataset.k);return}
+    const td=e.target.closest('td.n');if(td){list(td.dataset.p,td.dataset.k);return}
+    const pb=e.target.closest('#sPer [data-p]');if(pb){per=pb.dataset.p;$('sFrom').value='';$('sTo').value='';document.querySelectorAll('#sPer [data-p]').forEach(b=>b.setAttribute('aria-pressed',String(b===pb)));render()}
+  });
+  ['sFrom','sTo'].forEach(i=>$(i).addEventListener('change',()=>{document.querySelectorAll('#sPer [data-p]').forEach(b=>b.setAttribute('aria-pressed','false'));render()}));
+  const lbl=X=>X.f==='0000'&&X.t==='9999'?'كل الأيام':(X.f==='0000'?'لين '+X.t:X.t==='9999'?'من '+X.f:X.f+' — '+X.t);
+  $('sXls').onclick=()=>{const X=data();if(!X||!window.XLSX)return;
+    const a1=[['الصنف','الطلبيات','القطع','مسلّم','قطع مسلّمة','راجع','قطع راجعة','جاري التوصيل','لم تخرج','ملغاة','نسبة التسليم']].concat(X.prods.map(p=>[p.name,p.n,p.q,p.del||0,p.q_del||0,p.ret||0,p.q_ret||0,p.way||0,p.wait||0,p.can||0,pct(p.del||0,(p.del||0)+(p.ret||0))]));
+    a1.push(['الإجمالي',X.tot.n,X.prods.reduce((a,p)=>a+p.q,0),X.tot.del,'',X.tot.ret,'',X.tot.way,X.tot.wait,X.tot.can,pct(X.tot.del,X.tot.del+X.tot.ret)]);
+    const a2=[['كود البوليصة','الصنف','القطع','حالة النورس','التصنيف','يوم التصوير','وقت الرجوع']].concat(X.rows.map(r=>[r.code,r.prod,r.qty||'',r.st,B[r.b][0],r.day,r.ret]));
+    const wb=XLSX.utils.book_new();wb.Workbook={Views:[{RTL:true}]};
+    const w1=XLSX.utils.aoa_to_sheet(a1);w1['!cols']=[{wch:40},{wch:9},{wch:8},{wch:8},{wch:10},{wch:8},{wch:10},{wch:12},{wch:9},{wch:8},{wch:11}];XLSX.utils.book_append_sheet(wb,w1,'حسب الصنف');
+    const w2=XLSX.utils.aoa_to_sheet(a2);w2['!cols']=[{wch:14},{wch:40},{wch:7},{wch:20},{wch:13},{wch:12},{wch:18}];XLSX.utils.book_append_sheet(wb,w2,'كل الطلبيات');
+    const blob=new Blob([XLSX.write(wb,{bookType:'xlsx',type:'array'})],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='إحصائيات الطلبيات '+lbl(X)+'.xlsx';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);$('sMsg').textContent='✓ انحفظ ملف Excel'};
+  $('sPdf').onclick=async()=>{const X=data();if(!X)return;if(!window.html2canvas||!window.jspdf){$('sMsg').textContent='أدوات PDF ما تحمّلتش، حدّث الصفحة';return}
+    const btn=$('sPdf'),old=btn.textContent;btn.disabled=true;btn.textContent='جاري التجهيز…';
+    const host=document.createElement('div');host.style.cssText='position:fixed;left:-10000px;top:0;width:1123px;background:#fff;color:#111;direction:rtl;font:14px/1.45 Tajawal,Tahoma,sans-serif';document.body.appendChild(host);
+    const T=X.tot,fin=T.del+T.ret,stamp=today()+' '+new Date().toLocaleTimeString('ar-LY',{hour:'2-digit',minute:'2-digit'});
+    const css='<style>.pg{width:1123px;height:794px;padding:34px 40px;box-sizing:border-box;position:relative}table{width:100%;border-collapse:collapse}th,td{border:1px solid #bbb;padding:6px 8px;text-align:center}th{background:#13254a;color:#fff}td:first-child{text-align:right;font-weight:800}.ft{position:absolute;bottom:18px;left:40px;right:40px;display:flex;justify-content:space-between;color:#666;font-size:12px}</style>';
+    const kp=[['الإجمالي',T.n,'#13254a'],['مسلّم',T.del,'#1a8f4c'],['راجع',T.ret,'#d71920'],['جاري التوصيل',T.way,'#2f62d0'],['لم تخرج',T.wait,'#98a2b3'],['نسبة التسليم',pct(T.del,fin),'#1a8f4c']].map(([l,n,c])=>`<div style="flex:1;border-radius:10px;background:${c};color:#fff;padding:10px;text-align:center"><div style="font-size:26px;font-weight:800">${n}</div><div style="font-weight:700">${l}</div></div>`).join('');
+    const per=14,chunks=[];for(let i=0;i<Math.max(1,X.prods.length);i+=per)chunks.push(X.prods.slice(i,i+per));
+    try{const pdf=new jspdf.jsPDF({unit:'pt',format:'a4',orientation:'landscape'});
+      for(let k=0;k<chunks.length;k++){
+        host.innerHTML=css+`<div class="pg">${k===0?`<div style="border-bottom:4px solid #d71920;padding-bottom:8px;margin-bottom:12px"><div style="font-size:24px;font-weight:800">إحصائيات الطلبيات المسلّمة والرواجع · ${esc(lbl(X))}</div><div style="color:#555">حسب حالة النورس لكل طلبية تصوّرت · ${esc(stamp)}</div></div><div style="display:flex;gap:10px;margin-bottom:14px">${kp}</div>`:''}
+        <table><thead><tr><th>الصنف</th><th>الطلبيات</th><th>القطع</th><th>مسلّم</th><th>راجع</th><th>جاري التوصيل</th><th>لم تخرج</th><th>نسبة التسليم</th></tr></thead><tbody>${chunks[k].map(p=>`<tr><td>${esc(p.name)}</td><td>${p.n}</td><td>${p.q||'—'}</td><td style="color:#1a8f4c;font-weight:800">${p.del||0}</td><td style="color:#d71920;font-weight:800">${p.ret||0}</td><td style="color:#2f62d0">${p.way||0}</td><td>${p.wait||0}</td><td style="font-weight:800">${pct(p.del||0,(p.del||0)+(p.ret||0))}</td></tr>`).join('')}</tbody></table><div class="ft"><span>${esc(stamp)}</span><span>صفحة ${k+1} من ${chunks.length}</span></div></div>`;
+        const cv=await html2canvas(host.querySelector('.pg'),{scale:2,backgroundColor:'#ffffff'});if(k)pdf.addPage();pdf.addImage(cv.toDataURL('image/jpeg',0.92),'JPEG',0,0,841.89,595.28)}
+      pdf.save('إحصائيات الطلبيات '+lbl(X)+'.pdf');$('sMsg').textContent='✓ انحفظ PDF'}
+    catch(e){$('sMsg').textContent='ما قدرناش نجهز الملف، حاول مرة ثانية'}
+    finally{host.remove();btn.disabled=false;btn.textContent=old}};
+  if(!$('aStat').hidden)setTimeout(render,0);
+  return {render};
+})();
 </script>
 </body>
 </html>
